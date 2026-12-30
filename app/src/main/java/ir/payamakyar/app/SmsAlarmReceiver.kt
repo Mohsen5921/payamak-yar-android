@@ -13,33 +13,43 @@ import java.util.Calendar
 
 class SmsAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        if (!p.getBoolean("automatic", false)) return
+        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("automatic", false)) return
         val kind = intent.getStringExtra("kind") ?: return
-        val phone = p.getString("phone", "") ?: return
-        val body = p.getString(if (kind == "sunset") "sunset" else "custom", "") ?: return
-        if (phone.isBlank() || body.isBlank()) return
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
-        try {
-            @Suppress("DEPRECATION")
-            SmsManager.getDefault().sendTextMessage(phone, null, body, null, null)
-        } catch (_: Exception) { }
-        val next = if (kind == "sunset") {
-            val xy = (p.getString("coords", "0,0") ?: "0,0").split(",")
-            Sunset.next(xy[0].toDoubleOrNull() ?: 0.0, xy[1].toDoubleOrNull() ?: 0.0)
+        val phone = prefs.getString("phone", "") ?: return
+        if (phone.isBlank() || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
+        val turnOn = kind == "sunset"
+        for (relay in 1..4) {
+            val key = (if (turnOn) "on" else "off") + relay
+            val body = prefs.getString("cmd_$key", "") ?: ""
+            if (body.isNotBlank()) {
+                try {
+                    @Suppress("DEPRECATION")
+                    SmsManager.getDefault().sendTextMessage(phone, null, body, null, null)
+                } catch (_: Exception) { }
+            }
+        }
+        val next = if (turnOn) {
+            val xy = (prefs.getString("coords", "") ?: "").split(",")
+            val lat = xy.getOrNull(0)?.trim()?.toDoubleOrNull() ?: return
+            val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return
+            Sunset.next(lat, lon)
         } else {
-            val parts = (p.getString("clock", "21:00") ?: "21:00").split(":")
+            val parts = (prefs.getString("clock", "23:30") ?: "23:30").split(":")
+            if (parts.size != 2) return
             Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
-                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, parts[0].toIntOrNull() ?: return)
+                set(Calendar.MINUTE, parts[1].toIntOrNull() ?: return)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                add(Calendar.DAY_OF_YEAR, 1)
             }.timeInMillis
         }
-        val id = if (kind == "sunset") 1 else 2
-        val pi = PendingIntent.getBroadcast(context, id,
+        val id = if (turnOn) 1 else 2
+        val pending = PendingIntent.getBroadcast(context, id,
             Intent(context, SmsAlarmReceiver::class.java).putExtra("kind", kind),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (android.os.Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms())
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pending)
     }
 }
