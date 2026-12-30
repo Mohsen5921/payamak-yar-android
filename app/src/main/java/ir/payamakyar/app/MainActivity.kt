@@ -82,6 +82,7 @@ class MainActivity : Activity() {
         content.addView(status, margin(bottom = 12))
 
         val modeCard = card()
+        val controls = card()
         modeCard.addView(sectionTitle("حالت عملکرد", "انتخاب کنترل روشنایی"))
         val group = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -97,7 +98,6 @@ class MainActivity : Activity() {
         }
         modeCard.addView(group)
         content.addView(modeCard, margin(bottom = 12))
-        val controls = card()
         renderControls(controls, automatic)
         content.addView(controls, margin(bottom = 12))
         val recipientCard = card()
@@ -337,8 +337,7 @@ class MainActivity : Activity() {
     }
     private fun send(number: String, body: String) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), 12); return }
-        try { @Suppress("DEPRECATION"); SmsManager.getDefault().sendTextMessage(number, null, body, null, null); status.text = "درخواست پیامک ارسال شد." }
-        catch (e: Exception) { status.text = "ارسال ناموفق: ${e.message}" }
+        try {\n            @Suppress("DEPRECATION")\n            SmsManager.getDefault().sendTextMessage(number, null, body, null, null)\n            status.text = "درخواست پیامک ارسال شد."\n        } catch (e: Exception) { status.text = "ارسال ناموفق: ${e.message}" }
     }
 
     private fun send(number: String, body: String) {
