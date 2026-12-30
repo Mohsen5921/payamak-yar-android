@@ -5,6 +5,8 @@ import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.Uri
+import android.provider.Settings
 import android.os.Bundle
 import android.telephony.SmsManager
 import android.widget.*
@@ -118,6 +120,18 @@ class MainActivity : Activity() {
             .putString("custom", custom.text.toString()).putString("manual", manualText.text.toString()).putString("clock", time)
             .putString("coords", coords.text.toString()).putBoolean("automatic", automatic).apply()
         if (!automatic) { status.text = "حالت دستی فعال شد. از دکمه ارسال فوری استفاده کنید."; return }
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+            if (!alarmManager.canScheduleExactAlarms()) {
+                status.text = "برای زمان‌بندی دقیق، دسترسی Alarms & reminders را فعال کنید و سپس دوباره ذخیره را بزنید."
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }
+                return
+            }
+        }
         schedule(1, Sunset.next(lat, lon), "sunset")
         schedule(2, nextClock(time), "custom")
         status.text = "تنظیمات ذخیره شد و زمان‌بندی فعال شد."
