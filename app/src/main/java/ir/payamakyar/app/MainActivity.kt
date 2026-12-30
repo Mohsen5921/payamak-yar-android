@@ -19,6 +19,9 @@ import android.widget.*
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.util.*
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
@@ -278,23 +281,49 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun resolveCity(lat: Double, lon: Double) {
+        city.text = "📍 در حال پیدا کردن نام شهر…"
         Thread {
-            val name = try {
+            val androidName = try {
                 if (!Geocoder.isPresent()) null else {
                     val results = Geocoder(this, Locale("fa")).getFromLocation(lat, lon, 1)
                     val a = results?.firstOrNull()
-                    a?.locality ?: a?.subAdminArea ?: a?.adminArea ?: a?.featureName
+                    a?.locality ?: a?.subAdminArea ?: a?.subLocality ?: a?.adminArea ?: a?.featureName
                 }
             } catch (_: Exception) { null }
+
+            val name = androidName ?: reverseGeocodeFallback(lat, lon)
             runOnUiThread {
                 if (!name.isNullOrBlank()) {
-                    city.text = "📍 $name"
+                    city.text = "📍 شهر شما: $name"
                     prefs.edit().putString("city", name).apply()
                 } else {
-                    city.text = "📍 نام شهر پیدا نشد؛ مختصات ذخیره می‌شود"
+                    city.text = "📍 نام شهر در دسترس نیست؛ مختصات ذخیره می‌شود"
                 }
             }
         }.start()
+    }
+
+    private fun reverseGeocodeFallback(lat: Double, lon: Double): String? {
+        var connection: HttpURLConnection? = null
+        return try {
+            val endpoint = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=10&addressdetails=1"
+            connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("User-Agent", "PayamakYar-Android/1.1")
+                setRequestProperty("Accept-Language", "fa,en")
+            }
+            if (connection.responseCode != 200) return null
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val address = JSONObject(body).optJSONObject("address") ?: return null
+            listOf("city", "town", "village", "municipality", "county", "state")
+                .firstNotNullOfOrNull { key -> address.optString(key).takeIf { it.isNotBlank() } }
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
     }
 
     private fun saveSettings() {
