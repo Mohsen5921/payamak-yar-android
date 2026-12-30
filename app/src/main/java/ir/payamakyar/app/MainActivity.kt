@@ -53,7 +53,7 @@ class MainActivity : Activity() {
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(20))
-            background = rounded(Color.rgb(0, 121, 107), 24)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(9, 91, 112), Color.rgb(0, 150, 136), Color.rgb(53, 166, 128))).apply { cornerRadius = dp(24).toFloat() }
         }
         hero.addView(TextView(this).apply {
             text = "پیامک‌یار"
@@ -62,7 +62,7 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         hero.addView(TextView(this).apply {
-            text = "پیام‌هایت را به‌موقع و خودکار بفرست 🌅"
+            text = "همیشه به‌موقع، با خیال راحت 🌅"
             textSize = 14f
             setTextColor(Color.rgb(222, 247, 243))
             setPadding(0, dp(7), 0, 0)
@@ -156,7 +156,9 @@ class MainActivity : Activity() {
         })
         content.addView(locationCard, margin(bottom = 12))
 
-        content.addView(actionButton("ذخیره و فعال‌سازی زمان‌بندی", true) { saveSettings() }, margin(bottom = 10))
+        val saveButton = actionButton("▣  ذخیره تنظیمات", true) { saveSettings() }
+        saveButton.textSize = 17f
+        content.addView(saveButton, margin(bottom = 10))
         content.addView(TextView(this).apply {
             text = "یادآوری: ارسال پیامک ممکن است هزینه اپراتور داشته باشد. برای ارسال خودکار، مجوز پیامک و هشدار دقیق باید فعال باشند."
             textSize = 12f
@@ -164,6 +166,16 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(8), dp(8), dp(8))
         })
+        // Match the approved visual hierarchy: location, recipient, message, mode and schedule.
+        content.removeAllViews()
+        content.addView(hero, margin(bottom = 14))
+        content.addView(locationCard, margin(bottom = 12))
+        content.addView(recipientCard, margin(bottom = 12))
+        content.addView(messages, margin(bottom = 12))
+        content.addView(modeCard, margin(bottom = 12))
+        content.addView(timeCard, margin(bottom = 12))
+        content.addView(saveButton, margin(bottom = 10))
+        content.addView(status, margin(bottom = 8))
         scroll.addView(content)
         page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(page)
