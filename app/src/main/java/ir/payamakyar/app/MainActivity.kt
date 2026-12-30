@@ -17,6 +17,7 @@ class MainActivity : Activity() {
     private lateinit var phone: EditText
     private lateinit var sunset: EditText
     private lateinit var custom: EditText
+    private lateinit var manualText: EditText
     private lateinit var clock: EditText
     private lateinit var coords: EditText
     private lateinit var status: TextView
@@ -48,7 +49,7 @@ class MainActivity : Activity() {
                         isChecked = false
                         status.text = "ابتدا حالت دستی را انتخاب کنید."
                     } else {
-                        send(phone.text.toString(), sunset.text.toString())
+                        send(phone.text.toString(), manualText.text.toString())
                         isChecked = false
                     }
                 } else {
@@ -64,6 +65,8 @@ class MainActivity : Activity() {
         sunset = field("متن پیامک غروب", 3); panel.addView(sunset)
         heading("متن پیامک ساعت دلخواه")
         custom = field("متن پیامک دوم", 3); panel.addView(custom)
+        heading("متن پیامک حالت دستی")
+        manualText = field("متن پیامک فوری", 3); panel.addView(manualText)
         heading("ساعت ارسال پیامک دوم (مثلاً 21:00)")
         clock = field("21:00"); panel.addView(clock)
         heading("موقعیت برای محاسبه غروب (عرض،طول جغرافیایی)")
@@ -94,6 +97,7 @@ class MainActivity : Activity() {
         phone.setText(prefs.getString("phone", ""))
         sunset.setText(prefs.getString("sunset", "سلام، وقت غروب بخیر"))
         custom.setText(prefs.getString("custom", "سلام، این پیام یادآوری شماست."))
+        manualText.setText(prefs.getString("manual", "سلام"))
         clock.setText(prefs.getString("clock", "21:00"))
         coords.setText(prefs.getString("coords", ""))
         val needed = arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -111,7 +115,7 @@ class MainActivity : Activity() {
         if (!time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) || time.substring(0,2).toInt() > 23) { status.text = "ساعت را مانند 21:00 وارد کنید."; return }
         if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) { status.text = "مختصات معتبر وارد کنید یا GPS را بزنید."; return }
         prefs.edit().putString("phone", number).putString("sunset", sunset.text.toString())
-            .putString("custom", custom.text.toString()).putString("clock", time)
+            .putString("custom", custom.text.toString()).putString("manual", manualText.text.toString()).putString("clock", time)
             .putString("coords", coords.text.toString()).putBoolean("automatic", automatic).apply()
         if (!automatic) { status.text = "حالت دستی فعال شد. از دکمه ارسال فوری استفاده کنید."; return }
         schedule(1, Sunset.next(lat, lon), "sunset")
