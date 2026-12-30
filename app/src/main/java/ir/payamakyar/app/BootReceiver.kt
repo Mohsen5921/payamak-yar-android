@@ -1,0 +1,40 @@
+package ir.payamakyar.app
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import java.util.Calendar
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("automatic", false)) return
+        val coords = (prefs.getString("coords", "") ?: "").split(",")
+        val lat = coords.getOrNull(0)?.trim()?.toDoubleOrNull() ?: return
+        val lon = coords.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return
+        val time = (prefs.getString("clock", "21:00") ?: "21:00").split(":")
+        if (time.size != 2) return
+        val nextClock = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, time[0].toIntOrNull() ?: return)
+            set(Calendar.MINUTE, time[1].toIntOrNull() ?: return)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) return
+        schedule(context, alarm, 1, Sunset.next(lat, lon), "sunset")
+        schedule(context, alarm, 2, nextClock, "custom")
+    }
+
+    private fun schedule(context: Context, alarm: AlarmManager, id: Int, at: Long, kind: String) {
+        val pending = PendingIntent.getBroadcast(
+            context, id,
+            Intent(context, SmsAlarmReceiver::class.java).putExtra("kind", kind),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+    }
+}
