@@ -82,81 +82,44 @@ class MainActivity : Activity() {
         content.addView(status, margin(bottom = 12))
 
         val modeCard = card()
-        modeCard.addView(sectionTitle("روش ارسال", "یکی از دو حالت را انتخاب کن"))
+        modeCard.addView(sectionTitle("حالت عملکرد", "انتخاب کنترل روشنایی"))
         val group = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(RadioButton(this@MainActivity).apply { id = 1; text = "اتوماتیک"; buttonTintList = android.content.res.ColorStateList.valueOf(teal); textSize = 16f })
-            addView(RadioButton(this@MainActivity).apply { id = 2; text = "دستی"; buttonTintList = android.content.res.ColorStateList.valueOf(teal); textSize = 16f })
+            addView(RadioButton(this@MainActivity).apply { id = 1; text = "اتوماتیک"; setTextColor(ink) })
+            addView(RadioButton(this@MainActivity).apply { id = 2; text = "دستی"; setTextColor(ink) })
             check(if (prefs.getBoolean("automatic", true)) 1 else 2)
             setOnCheckedChangeListener { _, id ->
                 automatic = id == 1
+                prefs.edit().putBoolean("automatic", automatic).apply()
                 status.text = if (automatic) "حالت اتوماتیک انتخاب شد." else "حالت دستی انتخاب شد."
+                renderControls(controls, automatic)
             }
         }
-        automatic = prefs.getBoolean("automatic", true)
         modeCard.addView(group)
-        val manualSwitch = Switch(this).apply {
-            text = "ارسال فوری یک پیامک"
-            textSize = 15f
-            setTextColor(ink)
-            setOnCheckedChangeListener { _, on ->
-                if (on) {
-                    if (automatic) {
-                        isChecked = false
-                        status.text = "برای ارسال فوری، اول حالت دستی را انتخاب کن."
-                    } else {
-                        send(phone.text.toString(), manualText.text.toString())
-                        isChecked = false
-                    }
-                } else if (!automatic) status.text = "ارسال دستی خاموش است."
-            }
-        }
-        modeCard.addView(manualSwitch)
         content.addView(modeCard, margin(bottom = 12))
-
+        val controls = card()
+        renderControls(controls, automatic)
+        content.addView(controls, margin(bottom = 12))
         val recipientCard = card()
-        recipientCard.addView(sectionTitle("گیرنده پیامک", "شماره‌ای که پیام‌ها برایش ارسال می‌شوند"))
-        phone = field("مثلاً 0912… یا ‎+49…")
+        recipientCard.addView(sectionTitle("تنظیمات ماژول", "شماره سیم‌کارت و زمان خاموشی"))
+        phone = field("شماره سیم‌کارت ماژول")
         recipientCard.addView(phone)
-        content.addView(recipientCard, margin(bottom = 12))
-
-        val messages = card()
-        messages.addView(sectionTitle("متن پیام‌ها", "برای هر زمان، متن جداگانه بنویس"))
-        messages.addView(fieldLabel("🌇 پیام زمان غروب"))
-        sunset = field("مثلاً سلام، وقت غروب بخیر", 3); messages.addView(sunset)
-        messages.addView(fieldLabel("🕘 پیام ساعت دلخواه"))
-        custom = field("متن پیام دوم", 3); messages.addView(custom)
-        messages.addView(fieldLabel("✉️ پیام ارسال فوری"))
-        manualText = field("متن پیام حالت دستی", 3); messages.addView(manualText)
-        content.addView(messages, margin(bottom = 12))
-
-        val timeCard = card()
-        timeCard.addView(sectionTitle("زمان ارسال دوم", "ساعت دلخواهت را مشخص کن"))
-        clock = field("مثلاً 21:00")
-        timeCard.addView(clock)
-        content.addView(timeCard, margin(bottom = 12))
-
-        val locationCard = card()
-        locationCard.addView(sectionTitle("موقعیت مکانی", "برای محاسبه دقیق‌تر زمان غروب"))
-        city = TextView(this).apply {
-            text = "📍 هنوز شهری انتخاب نشده"
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(teal)
-            setPadding(0, dp(6), 0, dp(8))
+        clock = field("زمان خاموشی اتوماتیک، مثل 23:30")
+        recipientCard.addView(clock)
+        for (n in 1..4) {
+            recipientCard.addView(fieldLabel("رله $n — فرمان روشن"))
+            val on = field("متن دقیق پیامک روشن کردن رله $n"); on.tag = "on$n"; recipientCard.addView(on)
+            recipientCard.addView(fieldLabel("رله $n — فرمان خاموش"))
+            val off = field("متن دقیق پیامک خاموش کردن رله $n"); off.tag = "off$n"; recipientCard.addView(off)
         }
+        content.addView(recipientCard, margin(bottom = 12))
+        val locationCard = card()
+        locationCard.addView(sectionTitle("موقعیت مکانی", "برای محاسبه غروب آفتاب منطقه"))
+        city = TextView(this).apply { text = "📍 شهر و مختصات"; textSize = 16f; setTextColor(teal) }
         locationCard.addView(city)
         coords = field("عرض و طول جغرافیایی، مثل 31.13,53.27")
-        locationCard.addView(fieldLabel("مختصات (در صورت نیاز می‌توانی دستی وارد کنی)"))
         locationCard.addView(coords)
-        locationCard.addView(actionButton("⌖  تشخیص شهر از GPS گوشی", false) { useGps() })
-        locationCard.addView(TextView(this).apply {
-            text = "اگر GPS در دسترس نباشد، مختصات را دستی وارد کن؛ نام شهر هم از روی مختصات پیدا می‌شود."
-            textSize = 12f
-            setTextColor(muted)
-            setPadding(0, dp(7), 0, 0)
-        })
+        locationCard.addView(actionButton("⌖ تشخیص شهر از GPS گوشی", false) { useGps() })
         content.addView(locationCard, margin(bottom = 12))
 
         val saveButton = actionButton("▣  ذخیره تنظیمات", true) { saveSettings() }
@@ -326,35 +289,56 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun renderControls(target: LinearLayout, auto: Boolean) {
+        target.removeAllViews()
+        if (auto) {
+            target.addView(sectionTitle("برنامه خودکار", "روشن شدن هنگام غروب آفتاب منطقه"))
+            target.addView(TextView(this).apply { text = "هر چهار رله هنگام غروب روشن و در ساعت تنظیم‌شده خاموش می‌شوند."; setTextColor(ink); textSize = 14f })
+        } else {
+            target.addView(sectionTitle("کنترل دستی رله‌ها", "هر رله مستقل روشن و خاموش می‌شود"))
+            for (n in 1..4) {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                row.addView(TextView(this).apply { text = "رله $n"; setTextColor(ink); textSize = 16f }, LinearLayout.LayoutParams(0,-2,1f))
+                row.addView(actionButton("روشن", true) { sendRelay(n, true) })
+                row.addView(actionButton("خاموش", false) { sendRelay(n, false) })
+                target.addView(row)
+            }
+        }
+    }
+    private fun sendRelay(n: Int, on: Boolean) {
+        val key = (if (on) "on" else "off") + n
+        val body = prefs.getString("cmd_$key", "") ?: ""
+        val number = phone.text.toString().trim()
+        if (number.isBlank() || body.isBlank()) { status.text = "شماره ماژول و فرمان پیامکی رله را در تنظیمات وارد کن."; return }
+        send(number, body)
+    }
     private fun saveSettings() {
         val number = phone.text.toString().trim()
         val time = clock.text.toString().trim()
+        if (number.isBlank()) { status.text = "شماره سیم‌کارت ماژول را وارد کن."; return }
+        if (!time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) || time.substring(0,2).toInt() > 23) { status.text = "زمان خاموشی را مانند 23:30 وارد کن."; return }
+        val edit = prefs.edit().putString("phone", number).putString("clock", time).putBoolean("automatic", automatic).putString("coords", coords.text.toString())
         val xy = coords.text.toString().split(",")
-        val lat = xy.getOrNull(0)?.trim()?.toDoubleOrNull()
-        val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull()
-        if (number.isBlank()) { status.text = "شماره گیرنده را وارد کن."; return }
-        if (!time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) || time.substring(0,2).toInt() > 23) { status.text = "ساعت را مانند 21:00 وارد کن."; return }
-        if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) { status.text = "مختصات معتبر وارد کن یا GPS را بزن."; return }
-        prefs.edit().putString("phone", number).putString("sunset", sunset.text.toString())
-            .putString("custom", custom.text.toString()).putString("manual", manualText.text.toString()).putString("clock", time)
-            .putString("coords", coords.text.toString()).putBoolean("automatic", automatic).apply()
-        resolveCity(lat, lon)
-        if (!automatic) { status.text = "تنظیمات ذخیره شد؛ حالت دستی آماده ارسال است."; return }
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
-            if (!alarmManager.canScheduleExactAlarms()) {
-                status.text = "دسترسی هشدار دقیق را فعال کن و دوباره ذخیره را بزن."
-                try {
-                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
-                } catch (_: Exception) {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }
-                return
-            }
+        val lat = xy.getOrNull(0)?.trim()?.toDoubleOrNull(); val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull()
+        if (automatic && (lat == null || lon == null)) { status.text = "برای حالت اتوماتیک مختصات منطقه را وارد کن."; return }
+        for (v in (root.getChildAt(0) as ScrollView).getChildAt(0).let { it as LinearLayout }.let { findFields(it) }) {
+            val key = v.tag as? String ?: continue
+            edit.putString("cmd_$key", (v as EditText).text.toString().trim())
         }
-        schedule(1, Sunset.next(lat, lon), "sunset")
-        schedule(2, nextClock(time), "custom")
-        status.text = "عالیه! زمان‌بندی پیامک‌ها فعال شد 🌅"
+        edit.apply()
+        if (automatic) { schedule(1, Sunset.next(lat!!, lon!!), "sunset"); schedule(2, nextClock(time), "custom") }
+        status.text = "تنظیمات ذخیره شد."
+    }
+    private fun findFields(v: View): List<View> {
+        val out = mutableListOf<View>()
+        if (v is EditText && v.tag is String) out.add(v)
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) out.addAll(findFields(v.getChildAt(i)))
+        return out
+    }
+    private fun send(number: String, body: String) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), 12); return }
+        try { @Suppress("DEPRECATION"); SmsManager.getDefault().sendTextMessage(number, null, body, null, null); status.text = "درخواست پیامک ارسال شد." }
+        catch (e: Exception) { status.text = "ارسال ناموفق: ${e.message}" }
     }
 
     private fun send(number: String, body: String) {
