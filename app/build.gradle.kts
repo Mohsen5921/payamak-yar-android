@@ -1,0 +1,18 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+android {
+    namespace = "ir.payamakyar.app"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "ir.payamakyar.app"
+        minSdk = 26
+        targetSdk = 32
+        versionCode = 1
+        versionName = "1.0"
+    }
+}
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+}
