@@ -87,12 +87,13 @@ class MainActivity : Activity() {
   val c=card()
   if(controlMode=="manual"){
    c.addView(txt("کنترل دستی رله‌ها",gold,18,true));c.addView(note("هر رله را جداگانه روشن یا خاموش کن."))
-   for(n in 1..4){
+   val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
+   for(n in 1..relayCount){
     val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
     row.addView(txt("رله $n",white,16,true),LinearLayout.LayoutParams(0,-2,1f))
     row.addView(btn("روشن",gold,true){sendRelay(n,true)},LinearLayout.LayoutParams(dp(78),dp(42)))
     row.addView(btn("خاموش",purple,false){sendRelay(n,false)},LinearLayout.LayoutParams(dp(78),dp(42)).apply{marginStart=dp(6)})
-    c.addView(row);if(n<4)c.addView(line())
+    c.addView(row);if(n<relayCount)c.addView(line())
    }
   }
   if(controlMode=="manual")body.addView(c)
@@ -172,13 +173,16 @@ class MainActivity : Activity() {
   body.addView(m,lp(bottom=10))
   homeLocationCard()
   val cmds=card();cmds.addView(txt("فرمان‌های رله‌ها",gold,17,true));cmds.addView(note("متن پیامک‌ها را دقیقاً مطابق دفترچه ماژول وارد کن."))
-  for(n in 1..4){
+  val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
+  for(n in 1..relayCount){
    val relay=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,12)}
    relay.addView(txt("رله $n",gold,15,true))
    relay.addView(caption("فرمان روشن"));val on=field("متن پیامک روشن کردن");on.tag="on$n";on.setText(prefs.getString("cmd_on$n",""));relay.addView(on,lp(top=3))
    relay.addView(caption("فرمان خاموش"));val off=field("متن پیامک خاموش کردن");off.tag="off$n";off.setText(prefs.getString("cmd_off$n",""));relay.addView(off,lp(top=3))
+   relay.addView(btn("حذف این رله",purple,false){removeRelay(n)},lp(top=6))
    cmds.addView(relay,lp(top=if(n==1)8 else 7))
   }
+  cmds.addView(btn("＋ افزودن رله جدید",purple,false){addRelay()},lp(top=10))
   body.addView(cmds,lp(bottom=10))
   lockSettingsCard()
   body.addView(btn("ذخیره تنظیمات",gold,true){save()},lp(top=4,bottom=12))
@@ -199,7 +203,7 @@ class MainActivity : Activity() {
  }
  private fun cancelCustomAlarms(){
   val am=getSystemService(ALARM_SERVICE) as AlarmManager
-  for(i in 1..4)for(id in listOf(100+i,200+i)){
+  for(i in 1..20)for(id in listOf(100+i,200+i)){
    val pi=PendingIntent.getBroadcast(this,id,Intent(this,SmsAlarmReceiver::class.java),PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
    if(pi!=null)am.cancel(pi)
   }
@@ -207,18 +211,68 @@ class MainActivity : Activity() {
  private fun customScheduleCard(){
   val c=card();c.addView(txt("زمان‌بندی دلخواه",gold,18,true))
   c.addView(note("تا چهار برنامه روزانه روشن و خاموش؛ هر برنامه را جداگانه فعال کن."))
-  for(i in 1..4){
+  val count=prefs.getInt("scheduleCount",4).coerceIn(1,20)
+  for(i in 1..count){
    c.addView(line())
-   val enabled=CheckBox(this).apply{text="فعال‌سازی برنامه "+i;setTextColor(white);isChecked=prefs.getBoolean("slot_"+i+"_enabled",false);tag="slot_enabled_"+i;setOnCheckedChangeListener{_,checked->prefs.edit().putBoolean("slot_"+i+"_enabled",checked).apply()}}
-   c.addView(enabled)
+   val header=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+   val enabled=CheckBox(this).apply{text="برنامه "+i;setTextColor(white);isChecked=prefs.getBoolean("slot_"+i+"_enabled",false);tag="slot_enabled_"+i;setOnCheckedChangeListener{_,checked->prefs.edit().putBoolean("slot_"+i+"_enabled",checked).apply()}}
+   header.addView(enabled,LinearLayout.LayoutParams(0,-2,1f))
+   header.addView(btn("حذف",purple,false){removeSchedule(i)},LinearLayout.LayoutParams(dp(76),dp(38)))
+   c.addView(header)
    val on=prefs.getString("slot_"+i+"_on","18:00")?:"18:00"
    val off=prefs.getString("slot_"+i+"_off","23:00")?:"23:00"
    c.addView(btn("روشن شدن: "+on,inner,false){pickSlotTime(i,true)},lp(top=3,bottom=4))
    c.addView(btn("خاموش شدن: "+off,inner,false){pickSlotTime(i,false)},lp(bottom=5))
   }
+  c.addView(btn("＋ افزودن زمان‌بندی جدید",purple,false){addSchedule()},lp(top=8))
   c.addView(btn("ذخیره برنامه‌ها",gold,true){saveCustomSchedules(c)},lp(top=10))
   body.addView(c,lp(bottom=12))
  }
+
+ private fun addRelay(){
+  val count=prefs.getInt("relayCount",4).coerceIn(1,20)
+  if(count>=20){status.text="حداکثر ۲۰ رله قابل تعریف است.";return}
+  prefs.edit().putInt("relayCount",count+1).apply();show("settings");status.text="رله جدید اضافه شد؛ فرمان‌های آن را وارد کن."
+ }
+ private fun removeRelay(index:Int){
+  val count=prefs.getInt("relayCount",4).coerceIn(1,20)
+  if(count<=1){status.text="حداقل یک رله باید باقی بماند.";return}
+  AlertDialog.Builder(this).setTitle("حذف رله $index").setMessage("این رله از تنظیمات و کنترل دستی حذف شود؟")
+   .setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->
+    val e=prefs.edit()
+    for(i in index until count){for(action in listOf("on","off"))e.putString("cmd_"+action+i,prefs.getString("cmd_"+action+(i+1),"")?:"")}
+    e.remove("cmd_on$count").remove("cmd_off$count").putInt("relayCount",count-1).apply()
+    show("settings");status.text="رله حذف شد."
+   }.show()
+ }
+ private fun addSchedule(){
+  val count=prefs.getInt("scheduleCount",4).coerceIn(1,20)
+  if(count>=20){status.text="حداکثر ۲۰ زمان‌بندی قابل تعریف است.";return}
+  prefs.edit().putInt("scheduleCount",count+1).putBoolean("slot_"+(count+1)+"_enabled",false).putString("slot_"+(count+1)+"_on","18:00").putString("slot_"+(count+1)+"_off","23:00").apply()
+  show("home");status.text="زمان‌بندی جدید اضافه شد."
+ }
+ private fun removeSchedule(index:Int){
+  val count=prefs.getInt("scheduleCount",4).coerceIn(1,20)
+  if(count<=1){status.text="حداقل یک ردیف زمان‌بندی باید باقی بماند.";return}
+  AlertDialog.Builder(this).setTitle("حذف زمان‌بندی $index").setMessage("این برنامه و هشدارهای آن حذف شوند؟")
+   .setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->
+    val am=getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    for(id in listOf(100+index,200+index)){
+     val pi=PendingIntent.getBroadcast(this,id,Intent(this,SmsAlarmReceiver::class.java),PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+     if(pi!=null)am.cancel(pi)
+    }
+    val e=prefs.edit()
+    for(i in index until count){
+     val next=i+1
+     e.putBoolean("slot_"+i+"_enabled",prefs.getBoolean("slot_"+next+"_enabled",false))
+      .putString("slot_"+i+"_on",prefs.getString("slot_"+next+"_on","18:00")?:"18:00")
+      .putString("slot_"+i+"_off",prefs.getString("slot_"+next+"_off","23:00")?:"23:00")
+    }
+    e.remove("slot_"+count+"_enabled").remove("slot_"+count+"_on").remove("slot_"+count+"_off").putInt("scheduleCount",count-1).apply()
+    cancelCustomAlarms();show("home");status.text="زمان‌بندی حذف شد؛ برنامه‌های باقی‌مانده را دوباره ذخیره کن."
+   }.show()
+ }
+
  private fun pickSlotTime(i:Int,on:Boolean){
   val key="slot_"+i+"_"+(if(on)"on" else "off");val value=prefs.getString(key,if(on)"18:00" else "23:00")?:"18:00"
   val p=value.split(":");val h=p.getOrNull(0)?.toIntOrNull()?:18;val m=p.getOrNull(1)?.toIntOrNull()?:0
@@ -226,7 +280,7 @@ class MainActivity : Activity() {
  }
  private fun saveCustomSchedules(card:LinearLayout){
   val enabled=mutableListOf<Int>()
-  for(i in 1..4){
+  for(i in 1..prefs.getInt("scheduleCount",4).coerceIn(1,20)){
    val check=checks(card).firstOrNull{it.tag=="slot_enabled_"+i}
    val active=check?.isChecked==true
    val on=prefs.getString("slot_"+i+"_on","18:00")?:"18:00";val off=prefs.getString("slot_"+i+"_off","23:00")?:"23:00"
