@@ -113,11 +113,12 @@ class MainActivity : Activity() {
   if(automatic){schedule(1,Sunset.next(lat!!,lon!!),"sunset");schedule(2,nextClock(time),"custom")}
   log("تنظیمات ذخیره شد");status.text="تنظیمات ذخیره شد."
  }
+ @Suppress("DEPRECATION")
  private fun sendRelay(n:Int,on:Boolean){
   val key=(if(on)"on" else "off")+n;val number=prefs.getString("phone","")?:"";val msg=prefs.getString("cmd_$key","")?:""
   if(number.isBlank()||msg.isBlank()){status.text="شماره و فرمان رله $n را در تنظیمات ذخیره کن.";return}
   if(ContextCompat.checkSelfPermission(this,Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED){ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.SEND_SMS),12);status.text="مجوز پیامک لازم است.";return}
-  try{@Suppress("DEPRECATION");SmsManager.getDefault().sendTextMessage(number,null,msg,null,null);status.text="درخواست ارسال رله $n ثبت شد.";log("فرمان "+(if(on)"روشن" else "خاموش")+" رله $n به $number")}
+  try{SmsManager.getDefault().sendTextMessage(number,null,msg,null,null);status.text="درخواست ارسال رله $n ثبت شد.";log("فرمان "+(if(on)"روشن" else "خاموش")+" رله $n به $number")}
   catch(e:Exception){status.text="ارسال ناموفق: "+e.message;log("خطای ارسال رله $n")}
  }
  private fun log(s:String){val stamp=java.text.SimpleDateFormat("yyyy/MM/dd HH:mm",Locale.getDefault()).format(Date());val old=prefs.getString("logs","")?:"";prefs.edit().putString("logs",("$stamp — $s\n$old").lineSequence().filter{it.isNotBlank()}.take(100).joinToString("\n")).apply()}
