@@ -134,10 +134,10 @@ class MainActivity : Activity() {
  private fun schedule(id:Int,at:Long,kind:String){val am=getSystemService(ALARM_SERVICE) as AlarmManager;if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return};val i=Intent(this,SmsAlarmReceiver::class.java).putExtra("kind",kind);val pi=PendingIntent.getBroadcast(this,id,i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE);am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)}
  private fun section(t:String,s:String)=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(3),dp(8),dp(3),dp(12));addView(txt(t,gold,21,true));addView(txt(s,muted,12))}
  private fun card()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(15),dp(14),dp(15),dp(14));background=round(panel,17,Color.rgb(67,57,84));layoutDirection=View.LAYOUT_DIRECTION_RTL}
- private fun txt(t:String,c:Int,z:Float,b:Boolean=false)=TextView(this).apply{text=t;textSize=z;setTextColor(c);if(b)typeface=Typeface.DEFAULT_BOLD;setPadding(0,dp(3),0,dp(3))}
+ private fun txt(t:String,c:Int,z:Int,b:Boolean=false)=TextView(this).apply{text=t;textSize=z.toFloat();setTextColor(c);if(b)typeface=Typeface.DEFAULT_BOLD;setPadding(0,dp(3),0,dp(3))}
  private fun note(t:String)=txt(t,muted,13f)
  private fun caption(t:String)=txt(t,gold,13f,true)
- private fun field(h:String)=EditText(this).apply{hint=h;textSize=14f;setTextColor(white);setHintTextColor(muted);setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,10,Color.rgb(77,66,95));layoutDirection=View.LAYOUT_DIRECTION_RTL;singleLine=true}
+ private fun field(h:String)=EditText(this).apply{hint=h;textSize=14f;setTextColor(white);setHintTextColor(muted);setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,10,Color.rgb(77,66,95));layoutDirection=View.LAYOUT_DIRECTION_RTL;isSingleLine=true}
  private fun btn(t:String,c:Int,primary:Boolean,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;textSize=13f;setTextColor(if(primary)bg else white);background=round(c,10);setOnClickListener{action()}}
  private fun line()=View(this).apply{setBackgroundColor(Color.rgb(65,58,76));layoutParams=LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(4);bottomMargin=dp(4)}}
  private fun round(c:Int,r:Int,s:Int?=null)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(s!=null)setStroke(dp(1),s)}
