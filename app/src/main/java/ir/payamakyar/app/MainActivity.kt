@@ -11,6 +11,9 @@ import android.location.Geocoder
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.location.LocationManager
+import android.location.Location
+import android.location.LocationListener
+import android.os.Looper
 import android.os.Bundle
 import android.telephony.SmsManager
 import android.view.View
@@ -153,17 +156,55 @@ class MainActivity : Activity() {
  }
  private fun log(s:String){val stamp=java.text.SimpleDateFormat("yyyy/MM/dd HH:mm",Locale.getDefault()).format(Date());val old=prefs.getString("logs","")?:"";prefs.edit().putString("logs",("$stamp — $s\n$old").lineSequence().filter{it.isNotBlank()}.take(100).joinToString("\n")).apply()}
  private fun gps(){
-  if(ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),10);return}
+  if(ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+   ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),10);return
+  }
   val lm=getSystemService(LOCATION_SERVICE) as LocationManager
-  val loc=try{lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?:lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)}catch(_:SecurityException){null}
-  if(loc==null){status.text="موقعیت پیدا نشد؛ مکان‌یابی گوشی را روشن کن.";return}
+  status.text="در حال دریافت موقعیت فعلی گوشی..."
+  val listener=object:LocationListener{
+   override fun onLocationChanged(loc:Location){
+    try{lm.removeUpdates(this)}catch(_:Exception){}
+    showLocation(loc)
+   }
+  }
+  try{
+   var requested=false
+   for(provider in listOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER)){
+    if(lm.isProviderEnabled(provider)){
+     lm.requestLocationUpdates(provider,0L,0f,listener,Looper.getMainLooper());requested=true
+    }
+   }
+   val recent=listOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER).mapNotNull{p->try{lm.getLastKnownLocation(p)}catch(_:Exception){null}}.filter{System.currentTimeMillis()-it.time<120000}.maxByOrNull{it.time}
+   if(recent!=null)showLocation(recent)
+   else if(!requested)status.text="مکان‌یابی گوشی خاموش است؛ GPS یا مکان‌یابی را روشن کن."
+   else android.os.Handler(Looper.getMainLooper()).postDelayed({
+    try{lm.removeUpdates(listener)}catch(_:Exception){}
+    if(prefs.getString("coords","").isNullOrBlank())status.text="موقعیت تازه دریافت نشد؛ مکان‌یابی و اینترنت را بررسی کن."
+   },20000)
+  }catch(e:SecurityException){status.text="مجوز مکان‌یابی لازم است."}
+ }
+ private fun showLocation(loc:Location){
   val xy=String.format(Locale.US,"%.6f,%.6f",loc.latitude,loc.longitude)
-  val place=try{if(Geocoder.isPresent()) Geocoder(this,Locale("fa")).getFromLocation(loc.latitude,loc.longitude,1)?.firstOrNull()?.let{it.locality?:it.subAdminArea?:it.adminArea} else null}catch(_:Exception){null}
-  val label=place?: "نام شهر دریافت نشد"
-  coords.setText(xy);city.text="$label — موقعیت دریافت شد"
-  prefs.edit().putString("coords",xy).putString("city",label).apply()
-  status.text="موقعیت $label شناسایی شد."
-  show("home")
+  coords.setText(xy)
+  city.text="در حال تشخیص نام شهر..."
+  prefs.edit().putString("coords",xy).putString("city","").apply()
+  status.text="مختصات تازه دریافت شد؛ در حال تشخیص شهر..."
+  Thread{
+   val label=try{
+    if(Geocoder.isPresent()){
+     @Suppress("DEPRECATION")
+     val address=Geocoder(this,Locale.getDefault()).getFromLocation(loc.latitude,loc.longitude,5)?.firstOrNull()
+     address?.let{it.subLocality?.takeIf(String::isNotBlank)?:it.locality?.takeIf(String::isNotBlank)?:it.subAdminArea?.takeIf(String::isNotBlank)?:it.adminArea?.takeIf(String::isNotBlank)?:it.countryName?.takeIf(String::isNotBlank)}
+    }else null
+   }catch(_:Exception){null}
+   runOnUiThread{
+    val name=label?: "نام شهر از سرویس مکان‌یابی دریافت نشد"
+    city.text=if(label!=null) "$name — موقعیت فعلی" else "$name — مختصات GPS ثبت شد"
+    prefs.edit().putString("coords",xy).putString("city",label?:"").apply()
+    status.text=if(label!=null)"موقعیت فعلی: $name" else "موقعیت ثبت شد؛ برای نام شهر اتصال اینترنت و سرویس مکان‌یابی لازم است."
+    show("home")
+   }
+  }.start()
  }
 
  private inner class SunScene(ctx:android.content.Context):View(ctx){
