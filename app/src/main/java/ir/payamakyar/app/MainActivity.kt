@@ -4,6 +4,10 @@ import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.location.Geocoder
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.location.LocationManager
@@ -55,6 +59,7 @@ class MainActivity : Activity() {
  }
  private fun show(p:String){page=p;body.removeAllViews();when(p){"home"->home();"settings"->settings();else->reports()}}
  private fun home(){
+  solarCard()
   body.addView(section("کنترل روشنایی","انتخاب حالت عملکرد"))
   val modes=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(panel,13,purple);setPadding(dp(4),dp(4),dp(4),dp(4))}
   modes.addView(mode("اتوماتیک",true),LinearLayout.LayoutParams(0,dp(44),1f))
@@ -74,6 +79,30 @@ class MainActivity : Activity() {
   }
   body.addView(c);body.addView(btn("رفتن به تنظیمات",purple,false){show("settings")},lp(top=12))
  }
+
+ private fun solarCard(){
+  val xy=prefs.getString("coords","")?:"";val parts=xy.split(",")
+  val lat=parts.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=parts.getOrNull(1)?.trim()?.toDoubleOrNull()
+  val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت هنوز مشخص نشده"
+  val c=card();c.addView(txt("وضعیت خورشید",gold,17,true));c.addView(txt(place,white,15,true))
+  val date=try{val pc=android.icu.util.PersianCalendar();android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa")).format(pc.time)}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
+  c.addView(txt(date,muted,12))
+  if(lat==null||lon==null){c.addView(note("برای نمایش طلوع و غروب، موقعیت را از تنظیمات با GPS پیدا کن."));c.addView(btn("تشخیص موقعیت",purple,false){show("settings")},lp(top=8))}
+  else{
+   val times=Sunset.today(lat,lon);val fmt=java.text.SimpleDateFormat("HH:mm",Locale.getDefault())
+   c.addView(SunScene(this),LinearLayout.LayoutParams(-1,dp(118)).apply{topMargin=dp(8);bottomMargin=dp(8)})
+   val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+   val a=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER;addView(txt("طلوع آفتاب",gold,13,true));addView(txt(fmt.format(Date(times.first)),white,20,true))}
+   val b=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER;addView(txt("غروب آفتاب",purple,13,true));addView(txt(fmt.format(Date(times.second)),white,20,true))}
+   row.addView(a,LinearLayout.LayoutParams(0,-2,1f));row.addView(b,LinearLayout.LayoutParams(0,-2,1f));c.addView(row)
+   c.addView(SolarTimeline(this,times.first,times.second),LinearLayout.LayoutParams(-1,dp(62)).apply{topMargin=dp(5)})
+   val now=System.currentTimeMillis();val next=if(now<times.first)"تا طلوع: "+duration(times.first-now) else if(now<times.second)"تا غروب: "+duration(times.second-now) else "غروب انجام شده؛ طلوع بعدی فردا"
+   c.addView(txt(next,gold,12,true).apply{gravity=android.view.Gravity.CENTER},lp(top=4))
+  }
+  body.addView(c,lp(bottom=12))
+ }
+ private fun duration(ms:Long):String{val mins=(ms/60000).coerceAtLeast(0);return "${mins/60} ساعت و ${mins%60} دقیقه"}
+
  private fun settings(){
   body.addView(section("تنظیمات","شماره ماژول، موقعیت و فرمان‌ها"))
   val m=card();m.addView(txt("ماژول و زمان خاموشی",gold,17,true))
@@ -127,8 +156,40 @@ class MainActivity : Activity() {
   val lm=getSystemService(LOCATION_SERVICE) as LocationManager
   val loc=try{lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?:lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)}catch(_:SecurityException){null}
   if(loc==null){status.text="موقعیت پیدا نشد؛ مکان‌یابی گوشی را روشن کن.";return}
-  coords.setText(String.format(Locale.US,"%.6f,%.6f",loc.latitude,loc.longitude));city.text="موقعیت دریافت شد؛ ذخیره تنظیمات را بزن."
+  val xy=String.format(Locale.US,"%.6f,%.6f",loc.latitude,loc.longitude)
+  val place=try{if(Geocoder.isPresent()) Geocoder(this,Locale("fa")).getFromLocation(loc.latitude,loc.longitude,1)?.firstOrNull()?.let{it.locality?:it.subAdminArea?:it.adminArea} else null}catch(_:Exception){null}
+  val label=place?: "منطقه شناسایی شد"
+  coords.setText(xy);city.text="$label — موقعیت دریافت شد"
+  prefs.edit().putString("coords",xy).putString("city",label).apply()
+  status.text="موقعیت $label شناسایی شد."
+  show("home")
  }
+
+ private inner class SunScene(ctx:android.content.Context):View(ctx){
+  private val p=Paint(3)
+  override fun onDraw(canvas:Canvas){super.onDraw(canvas);val w=width.toFloat();val h=height.toFloat();val split=w/2
+   p.shader=android.graphics.LinearGradient(0f,0f,0f,h,Color.rgb(53,48,83),Color.rgb(224,123,83),android.graphics.Shader.TileMode.CLAMP)
+   canvas.drawRoundRect(RectF(0f,0f,split-3,h),dp(12).toFloat(),dp(12).toFloat(),p)
+   p.shader=android.graphics.LinearGradient(split,0f,split,h,Color.rgb(42,39,76),Color.rgb(117,64,105),android.graphics.Shader.TileMode.CLAMP)
+   canvas.drawRoundRect(RectF(split+3,0f,w,h),dp(12).toFloat(),dp(12).toFloat(),p);p.shader=null
+   p.color=Color.rgb(255,211,125);canvas.drawCircle(split/2,h*.48f,dp(19).toFloat(),p)
+   p.color=Color.rgb(255,177,113);canvas.drawCircle(split+(w-split)/2,h*.48f,dp(19).toFloat(),p)
+   p.color=Color.rgb(45,34,57);val a=android.graphics.Path().apply{moveTo(0f,h*.78f);lineTo(split*.35f,h*.63f);lineTo(split*.65f,h*.77f);lineTo(split,h*.67f);lineTo(split,h);lineTo(0f,h);close()};canvas.drawPath(a,p)
+   val b=android.graphics.Path().apply{moveTo(split,h*.72f);lineTo(split+(w-split)*.35f,h*.61f);lineTo(split+(w-split)*.7f,h*.78f);lineTo(w,h*.66f);lineTo(w,h);lineTo(split,h);close()};canvas.drawPath(b,p)
+   p.color=Color.WHITE;p.textSize=dp(10).toFloat();canvas.drawText("طلوع",dp(12).toFloat(),h-dp(9),p);canvas.drawText("غروب",split+dp(12).toFloat(),h-dp(9),p)
+  }
+ }
+ private inner class SolarTimeline(ctx:android.content.Context,private val rise:Long,private val set:Long):View(ctx){
+  private val p=Paint(3)
+  override fun onDraw(canvas:Canvas){super.onDraw(canvas);val left=dp(16).toFloat();val right=width-dp(16).toFloat();val y=dp(25).toFloat()
+   p.color=inner;p.strokeWidth=dp(7).toFloat();p.strokeCap=Paint.Cap.ROUND;canvas.drawLine(left,y,right,y,p)
+   p.color=gold;canvas.drawLine(left,y,right,y,p);val now=System.currentTimeMillis()
+   val fraction=((now-rise).toFloat()/(set-rise).toFloat()).coerceIn(0f,1f);p.color=purple;canvas.drawCircle(left+(right-left)*fraction,y,dp(8).toFloat(),p)
+   p.color=muted;p.textSize=dp(10).toFloat();canvas.drawText("طلوع",left,dp(53).toFloat(),p);canvas.drawText("غروب",right-p.measureText("غروب"),dp(53).toFloat(),p)
+   val current=java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date());val x=(left+(right-left)*fraction).coerceIn(left,right-p.measureText(current));p.color=white;canvas.drawText(current,x,dp(12).toFloat(),p)
+  }
+ }
+
  private fun fields(v:View):List<View>{val a=mutableListOf<View>();if(v is EditText&&v.tag is String)a.add(v);if(v is android.view.ViewGroup)for(i in 0 until v.childCount)a.addAll(fields(v.getChildAt(i)));return a}
  private fun nextClock(t:String):Long{val p=t.split(":");val c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,p[0].toInt());c.set(Calendar.MINUTE,p[1].toInt());c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.timeInMillis<=System.currentTimeMillis())c.add(Calendar.DAY_OF_YEAR,1);return c.timeInMillis}
  private fun schedule(id:Int,at:Long,kind:String){val am=getSystemService(ALARM_SERVICE) as AlarmManager;if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return};val i=Intent(this,SmsAlarmReceiver::class.java).putExtra("kind",kind);val pi=PendingIntent.getBroadcast(this,id,i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE);am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)}
