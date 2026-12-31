@@ -18,7 +18,7 @@ class SmsAlarmReceiver : BroadcastReceiver() {
         val kind = intent.getStringExtra("kind") ?: return
         val phone = prefs.getString("phone", "") ?: return
         if (phone.isBlank() || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
-        val turnOn = kind == "sunset"
+        val turnOn = kind == "sunset" || kind == "on_custom"
         for (relay in 1..4) {
             val key = (if (turnOn) "on" else "off") + relay
             val body = prefs.getString("cmd_$key", "") ?: ""
@@ -29,7 +29,7 @@ class SmsAlarmReceiver : BroadcastReceiver() {
                 } catch (_: Exception) { }
             }
         }
-        val next = if (turnOn) {
+        val next = if (kind == "sunset") {
             val xy = (prefs.getString("coords", "") ?: "").split(",")
             val lat = xy.getOrNull(0)?.trim()?.toDoubleOrNull() ?: return
             val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return
