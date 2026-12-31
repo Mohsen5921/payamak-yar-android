@@ -52,7 +52,7 @@ class MainActivity : Activity() {
   window.statusBarColor=bg;window.navigationBarColor=bg
   val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(15),dp(12),dp(15),dp(8));setBackgroundColor(bg);layoutDirection=View.LAYOUT_DIRECTION_RTL}
   val head=card()
-  head.addView(txt("پیامک‌یار",gold,25,true));head.addView(txt("کنترل هوشمند روشنایی ساختمان",muted,13))
+  head.addView(txt("سنتر یار",gold,25,true));head.addView(txt("کنترل هوشمند روشنایی ساختمان",muted,13))
   root.addView(head,lp(bottom=10))
   body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
   root.addView(ScrollView(this).apply{isFillViewport=true;addView(body)},LinearLayout.LayoutParams(-1,0,1f))
@@ -65,19 +65,9 @@ class MainActivity : Activity() {
   root.addView(nav);setContentView(root);show("home")
   if(ContextCompat.checkSelfPermission(this,Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED)
    ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.SEND_SMS),11)
-  if((prefs.getString("coords","")?: "").isBlank()&&!prefs.getBoolean("locationIntroShown",false)){
-   prefs.edit().putBoolean("locationIntroShown",true).apply()
-   android.os.Handler(Looper.getMainLooper()).postDelayed({
-    if(!isFinishing)AlertDialog.Builder(this).setTitle("انتخاب موقعیت مکانی")
-     .setMessage("برای نمایش اوقات شرعی شهر خودت، موقعیت فعلی را مشخص کن.")
-     .setPositiveButton("تشخیص موقعیت من"){_,_->gps()}
-     .setNegativeButton("بعداً",null).show()
-   },500)
-  }
  }
  private fun show(p:String){page=p;body.removeAllViews();when(p){"home"->home();"settings"->settings();else->reports()}}
  private fun home(){
-  homeLocationCard()
   solarCard()
   body.addView(section("کنترل روشنایی","انتخاب حالت عملکرد"))
   val modes=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(panel,13,purple);setPadding(dp(4),dp(4),dp(4),dp(4))}
@@ -154,7 +144,7 @@ class MainActivity : Activity() {
   if(lat!=null&&lon!=null)c.addView(txt(String.format(Locale.US,"%.4f, %.4f",lat,lon),muted,11))
   val date=try{android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa_IR@calendar=persian")).format(Date())}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
   c.addView(txt(date,muted,12))
-  if(lat==null||lon==null){c.addView(note("برای نمایش اوقات شرعی شهر خودت، موقعیت را انتخاب کن."));c.addView(btn("انتخاب موقعیت",purple,false){gps()},lp(top=8))}
+  if(lat==null||lon==null){c.addView(note("برای تنظیم موقعیت، به بخش تنظیمات برو."));c.addView(btn("رفتن به تنظیمات",purple,false){show("settings")},lp(top=8))}
   else{
    val times=Sunset.today(lat,lon);val fmt=java.text.SimpleDateFormat("HH:mm",Locale.getDefault())
    c.addView(SunScene(this),LinearLayout.LayoutParams(-1,dp(118)).apply{topMargin=dp(8);bottomMargin=dp(8)})
@@ -176,7 +166,7 @@ class MainActivity : Activity() {
   m.addView(caption("شماره سیم‌کارت ماژول"));phone=field("شماره سیم‌کارت");phone.setText(prefs.getString("phone",""));m.addView(phone)
   m.addView(caption("ساعت خاموشی خودکار"));clock=field("مثلاً 23:00");clock.setText(prefs.getString("clock","21:00"));m.addView(clock)
   body.addView(m,lp(bottom=10))
-  // Location selection is intentionally kept on the home screen only.
+  homeLocationCard()
   val cmds=card();cmds.addView(txt("فرمان‌های پیامکی چهار رله",gold,17,true));cmds.addView(note("فرمان‌ها باید مطابق دفترچه ماژول واقعی باشند."))
   for(n in 1..4){
    cmds.addView(caption("رله $n — فرمان روشن"));val on=field("متن پیامک روشن کردن رله $n");on.tag="on$n";on.setText(prefs.getString("cmd_on$n",""));cmds.addView(on)
