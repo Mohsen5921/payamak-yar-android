@@ -84,6 +84,13 @@ class MainActivity : Activity() {
   modes.addView(customMode(),LinearLayout.LayoutParams(0,dp(44),1f))
   body.addView(modes,lp(bottom=8))
   val controlMode=prefs.getString("controlMode",if(automatic)"auto" else "manual")?:"auto"
+  val active=card()
+  val modeTitle=when(controlMode){"manual"->"حالت دستی فعال است";"scheduled"->"زمان‌بندی دلخواه فعال است";else->"حالت اتوماتیک فعال است"}
+  val modeDetail=when(controlMode){"manual"->"کنترل رله‌ها به‌صورت دستی انجام می‌شود.";"scheduled"->"برنامه‌های زمانی ذخیره‌شده مبنای کنترل هستند.";else->"کنترل روشنایی طبق زمان‌بندی خودکار انجام می‌شود."}
+  active.addView(txt("وضعیت فعلی کنترل",muted,12,true))
+  active.addView(txt("●  "+modeTitle,if(controlMode=="manual")gold else purple,18,true))
+  active.addView(note(modeDetail))
+  body.addView(active,lp(bottom=10))
   if(controlMode=="auto") homeScheduleCard()
   if(controlMode=="scheduled") customScheduleCard()
   val c=card()
