@@ -15,6 +15,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.os.Looper
 import android.os.Bundle
+import android.provider.Settings
+import android.net.Uri
 import android.telephony.SmsManager
 import android.view.View
 import android.widget.*
@@ -43,6 +45,7 @@ class MainActivity : Activity() {
  private val white=Color.rgb(245,242,250)
  private val muted=Color.rgb(170,162,184)
 
+ override fun onResume(){super.onResume();if(::status.isInitialized&&android.os.Build.VERSION.SDK_INT>=31){val am=getSystemService(ALARM_SERVICE) as AlarmManager;if(am.canScheduleExactAlarms()&&prefs.getBoolean("pendingCustomSave",false)){prefs.edit().putBoolean("pendingCustomSave",false).apply();status.text="مجوز هشدار دقیق فعال شد؛ دوباره ذخیره برنامه‌ها را بزن."}}}
  override fun onCreate(savedInstanceState:Bundle?) {
   super.onCreate(savedInstanceState)
   automatic=prefs.getBoolean("automatic",true)
@@ -223,9 +226,14 @@ class MainActivity : Activity() {
   if(enabled.isEmpty()){status.text="حداقل یک برنامه را فعال کن.";return}
   if((prefs.getString("phone","")?:"").isBlank()){status.text="ابتدا شماره ماژول را در تنظیمات وارد کن.";show("settings");return}
   if((1..4).none{!(prefs.getString("cmd_on"+it,"")?:"").isBlank()&&!(prefs.getString("cmd_off"+it,"")?:"").isBlank()}){status.text="فرمان‌های روشن و خاموش را در تنظیمات وارد کن.";show("settings");return}
-  cancelCustomAlarms()
   val am=getSystemService(ALARM_SERVICE) as AlarmManager
-  if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return}
+  if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){
+   prefs.edit().putBoolean("pendingCustomSave",true).apply()
+   try{startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+packageName)));status.text="مجوز هشدار دقیق را فعال کن و به برنامه برگرد؛ سپس ذخیره برنامه‌ها را بزن."}
+   catch(e:Exception){status.text="از تنظیمات گوشی، مجوز هشدار دقیق پیامک‌یار را فعال کن."}
+   return
+  }
+  cancelCustomAlarms()
   for(i in enabled){
    schedule(100+i,nextClock(prefs.getString("slot_"+i+"_on","18:00")?:"18:00"),"slot_on_"+i)
    schedule(200+i,nextClock(prefs.getString("slot_"+i+"_off","23:00")?:"23:00"),"slot_off_"+i)
