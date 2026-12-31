@@ -25,7 +25,18 @@ class BootReceiver : BroadcastReceiver() {
         }.timeInMillis
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (android.os.Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) return
-        schedule(context, alarm, 1, Sunset.next(lat, lon), "sunset")
+        val onMode = prefs.getString("onMode", "sunset") ?: "sunset"
+        val nextOn = if (onMode == "sunset") Sunset.next(lat, lon) else {
+            val onParts = (prefs.getString("onClock", "18:00") ?: "18:00").split(":")
+            if (onParts.size != 2) return
+            Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, onParts[0].toIntOrNull() ?: return)
+                set(Calendar.MINUTE, onParts[1].toIntOrNull() ?: return)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+            }.timeInMillis
+        }
+        schedule(context, alarm, 1, nextOn, if (onMode == "sunset") "sunset" else "on_custom")
         schedule(context, alarm, 2, nextClock, "custom")
     }
 
