@@ -79,8 +79,7 @@ class MainActivity : Activity() {
   if(controlMode=="auto") homeScheduleCard()
   if(controlMode=="scheduled") customScheduleCard()
   val c=card()
-  if(controlMode=="auto"){c.addView(txt("برنامه خودکار",gold,18,true));c.addView(note("زمان‌بندی پس از ذخیره، هر روز برای چهار رله اجرا می‌شود."));c.addView(note("شماره ماژول و فرمان‌های پیامکی را یک‌بار از تنظیمات وارد کن."))}
-  else if(controlMode=="manual"){
+  if(controlMode=="manual"){
    c.addView(txt("کنترل دستی رله‌ها",gold,18,true));c.addView(note("هر رله را جداگانه روشن یا خاموش کن."))
    for(n in 1..4){
     val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
@@ -90,7 +89,7 @@ class MainActivity : Activity() {
     c.addView(row);if(n<4)c.addView(line())
    }
   }
-  body.addView(c);body.addView(btn("رفتن به تنظیمات",purple,false){show("settings")},lp(top=12))
+  if(controlMode=="manual")body.addView(c)
  }
 
  override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
