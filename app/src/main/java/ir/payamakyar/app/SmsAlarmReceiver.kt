@@ -35,7 +35,8 @@ class SmsAlarmReceiver : BroadcastReceiver() {
             val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return
             Sunset.next(lat, lon)
         } else {
-            val parts = (prefs.getString("clock", "23:30") ?: "23:30").split(":")
+            val scheduledTime = if (kind == "on_custom") prefs.getString("onClock", "18:00") ?: "18:00" else prefs.getString("clock", "23:30") ?: "23:30"
+            val parts = scheduledTime.split(":")
             if (parts.size != 2) return
             Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, parts[0].toIntOrNull() ?: return)
