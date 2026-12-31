@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var coords: EditText
     private lateinit var city: TextView
     private lateinit var status: TextView
+    private lateinit var contentRoot: LinearLayout
     private var automatic = true
     private val ink = Color.rgb(35, 48, 62)
     private val teal = Color.rgb(0, 137, 123)
@@ -52,6 +53,7 @@ class MainActivity : Activity() {
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        contentRoot = content
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -319,7 +321,7 @@ class MainActivity : Activity() {
         val xy = coords.text.toString().split(",")
         val lat = xy.getOrNull(0)?.trim()?.toDoubleOrNull(); val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull()
         if (automatic && (lat == null || lon == null)) { status.text = "برای حالت اتوماتیک مختصات منطقه را وارد کن."; return }
-        for (v in findFields(content)) {
+        for (v in findFields(contentRoot)) {
             val key = v.tag as? String ?: continue
             edit.putString("cmd_$key", (v as EditText).text.toString().trim())
         }
