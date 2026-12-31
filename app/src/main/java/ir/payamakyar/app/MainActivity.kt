@@ -63,8 +63,17 @@ class MainActivity : Activity() {
   nav.addView(nav("تنظیمات","settings"),LinearLayout.LayoutParams(0,dp(44),1f))
   nav.addView(nav("گزارش‌ها","reports"),LinearLayout.LayoutParams(0,dp(44),1f))
   root.addView(nav);setContentView(root);show("home")
-  val ask=arrayOf(Manifest.permission.SEND_SMS,Manifest.permission.ACCESS_FINE_LOCATION).filter{ContextCompat.checkSelfPermission(this,it)!=PackageManager.PERMISSION_GRANTED}
-  if(ask.isNotEmpty())ActivityCompat.requestPermissions(this,ask.toTypedArray(),11)
+  if(ContextCompat.checkSelfPermission(this,Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED)
+   ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.SEND_SMS),11)
+  if((prefs.getString("coords","")?: "").isBlank()&&!prefs.getBoolean("locationIntroShown",false)){
+   prefs.edit().putBoolean("locationIntroShown",true).apply()
+   android.os.Handler(Looper.getMainLooper()).postDelayed({
+    if(!isFinishing)AlertDialog.Builder(this).setTitle("انتخاب موقعیت مکانی")
+     .setMessage("برای نمایش اوقات شرعی شهر خودت، موقعیت فعلی را مشخص کن.")
+     .setPositiveButton("تشخیص موقعیت من"){_,_->gps()}
+     .setNegativeButton("بعداً",null).show()
+   },500)
+  }
  }
  private fun show(p:String){page=p;body.removeAllViews();when(p){"home"->home();"settings"->settings();else->reports()}}
  private fun home(){
@@ -94,11 +103,18 @@ class MainActivity : Activity() {
   body.addView(c);body.addView(btn("رفتن به تنظیمات",purple,false){show("settings")},lp(top=12))
  }
 
+ override fun onRequestPermissionsResult(requestCode:Int,permissions:Array<out String>,grantResults:IntArray){
+  super.onRequestPermissionsResult(requestCode,permissions,grantResults)
+  if(requestCode==10){
+   if(grantResults.isNotEmpty()&&grantResults.any{it==PackageManager.PERMISSION_GRANTED})gps()
+   else status.text="برای تشخیص موقعیت، مجوز مکان‌یابی را فعال کن."
+  }
+ }
  private fun homeLocationCard(){
   val c=card();c.addView(txt("موقعیت من",gold,17,true))
   city=txt(prefs.getString("city","هنوز موقعیت انتخاب نشده")?: "هنوز موقعیت انتخاب نشده",white,14,true);c.addView(city)
   coords=field("مختصات GPS پس از مکان‌یابی نمایش داده می‌شود");coords.setText(prefs.getString("coords","")?: "");c.addView(coords,lp(top=5))
-  c.addView(btn("تشخیص موقعیت فعلی من",purple,false){gps()},lp(top=7));body.addView(c,lp(bottom=10))
+  c.addView(btn("انتخاب موقعیت من",purple,false){gps()},lp(top=7));body.addView(c,lp(bottom=10))
  }
  private fun homeScheduleCard(){
   val c=card();c.addView(txt("زمان‌بندی خودکار",gold,18,true));c.addView(caption("زمان روشن‌شدن"))
@@ -134,11 +150,11 @@ class MainActivity : Activity() {
   val xy=prefs.getString("coords","")?:"";val parts=xy.split(",")
   val lat=parts.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=parts.getOrNull(1)?.trim()?.toDoubleOrNull()
   val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت هنوز مشخص نشده"
-  val c=card();c.addView(txt("وضعیت خورشید",gold,17,true));c.addView(txt(place,white,15,true))
+  val c=card();c.addView(txt("اوقات شرعی",gold,17,true));c.addView(txt(place,white,15,true))
   if(lat!=null&&lon!=null)c.addView(txt(String.format(Locale.US,"%.4f, %.4f",lat,lon),muted,11))
   val date=try{android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa_IR@calendar=persian")).format(Date())}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
   c.addView(txt(date,muted,12))
-  if(lat==null||lon==null){c.addView(note("برای نمایش طلوع و غروب، موقعیت را از تنظیمات با GPS پیدا کن."));c.addView(btn("تشخیص موقعیت",purple,false){show("settings")},lp(top=8))}
+  if(lat==null||lon==null){c.addView(note("برای نمایش اوقات شرعی شهر خودت، موقعیت را انتخاب کن."));c.addView(btn("انتخاب موقعیت",purple,false){gps()},lp(top=8))}
   else{
    val times=Sunset.today(lat,lon);val fmt=java.text.SimpleDateFormat("HH:mm",Locale.getDefault())
    c.addView(SunScene(this),LinearLayout.LayoutParams(-1,dp(118)).apply{topMargin=dp(8);bottomMargin=dp(8)})
