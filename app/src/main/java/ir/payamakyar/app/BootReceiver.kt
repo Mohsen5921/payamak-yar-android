@@ -15,7 +15,7 @@ class BootReceiver : BroadcastReceiver() {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (android.os.Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) return
         if (controlMode == "scheduled") {
-            for (slot in 1..4) {
+            for (slot in 1..prefs.getInt("scheduleCount", 4).coerceIn(1, 20)) {
                 if (!prefs.getBoolean("slot_" + slot + "_enabled", false)) continue
                 for (action in listOf("on", "off")) {
                     val parts = (prefs.getString("slot_" + slot + "_" + action, if (action == "on") "18:00" else "23:00") ?: "18:00").split(":")
