@@ -214,7 +214,7 @@ class MainActivity : Activity() {
  private fun saveCustomSchedules(card:LinearLayout){
   val enabled=mutableListOf<Int>()
   for(i in 1..4){
-   val check=fields(card).filterIsInstance<CheckBox>().firstOrNull{it.tag=="slot_enabled_"+i}
+   val check=checks(card).firstOrNull{it.tag=="slot_enabled_"+i}
    val active=check?.isChecked==true
    val on=prefs.getString("slot_"+i+"_on","18:00")?:"18:00";val off=prefs.getString("slot_"+i+"_off","23:00")?:"23:00"
    if(active){if(!on.matches(Regex("[0-2][0-9]:[0-5][0-9]"))||on.substring(0,2).toInt()>23||!off.matches(Regex("[0-2][0-9]:[0-5][0-9]"))||off.substring(0,2).toInt()>23){status.text="ساعت برنامه "+i+" معتبر نیست.";return};enabled.add(i)}
@@ -341,6 +341,7 @@ class MainActivity : Activity() {
  }
 
  private fun fields(v:View):List<View>{val a=mutableListOf<View>();if(v is EditText&&v.tag is String)a.add(v);if(v is android.view.ViewGroup)for(i in 0 until v.childCount)a.addAll(fields(v.getChildAt(i)));return a}
+ private fun checks(v:View):List<CheckBox>{val a=mutableListOf<CheckBox>();if(v is CheckBox)a.add(v);if(v is android.view.ViewGroup)for(i in 0 until v.childCount)a.addAll(checks(v.getChildAt(i)));return a}
  private fun nextClock(t:String):Long{val p=t.split(":");val c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,p[0].toInt());c.set(Calendar.MINUTE,p[1].toInt());c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.timeInMillis<=System.currentTimeMillis())c.add(Calendar.DAY_OF_YEAR,1);return c.timeInMillis}
  private fun schedule(id:Int,at:Long,kind:String){val am=getSystemService(ALARM_SERVICE) as AlarmManager;if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return};val i=Intent(this,SmsAlarmReceiver::class.java).putExtra("kind",kind);val pi=PendingIntent.getBroadcast(this,id,i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE);am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)}
  private fun section(t:String,s:String)=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(3),dp(8),dp(3),dp(12));addView(txt(t,gold,21,true));addView(txt(s,muted,12))}
