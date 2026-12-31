@@ -65,14 +65,16 @@ class MainActivity : Activity() {
  }
  private fun show(p:String){page=p;body.removeAllViews();when(p){"home"->home();"settings"->settings();else->reports()}}
  private fun home(){
+  homeLocationCard()
   solarCard()
+  if(automatic) homeScheduleCard()
   body.addView(section("کنترل روشنایی","انتخاب حالت عملکرد"))
   val modes=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(panel,13,purple);setPadding(dp(4),dp(4),dp(4),dp(4))}
   modes.addView(mode("اتوماتیک",true),LinearLayout.LayoutParams(0,dp(44),1f))
   modes.addView(mode("دستی",false),LinearLayout.LayoutParams(0,dp(44),1f))
   body.addView(modes,lp(bottom=12))
   val c=card()
-  if(automatic){c.addView(txt("برنامه خودکار",gold,18,true));c.addView(note("هر چهار رله هنگام غروب آفتاب منطقه روشن و در ساعت خاموشی تنظیم‌شده خاموش می‌شوند."));c.addView(note("شماره ماژول، موقعیت و فرمان‌ها را از بخش تنظیمات ذخیره کن."))}
+  if(automatic){c.addView(txt("برنامه خودکار",gold,18,true));c.addView(note("زمان‌بندی پس از ذخیره، هر روز برای چهار رله اجرا می‌شود."));c.addView(note("شماره ماژول و فرمان‌های پیامکی را یک‌بار از تنظیمات وارد کن."))}
   else{
    c.addView(txt("کنترل دستی رله‌ها",gold,18,true));c.addView(note("هر رله را جداگانه روشن یا خاموش کن."))
    for(n in 1..4){
@@ -86,6 +88,37 @@ class MainActivity : Activity() {
   body.addView(c);body.addView(btn("رفتن به تنظیمات",purple,false){show("settings")},lp(top=12))
  }
 
+ private fun homeLocationCard(){
+  val c=card();c.addView(txt("موقعیت من",gold,17,true))
+  city=txt(prefs.getString("city","هنوز موقعیت انتخاب نشده")?: "هنوز موقعیت انتخاب نشده",white,14,true);c.addView(city)
+  coords=field("مختصات GPS پس از مکان‌یابی نمایش داده می‌شود");coords.setText(prefs.getString("coords","")?: "");c.addView(coords,lp(top=5))
+  c.addView(btn("تشخیص موقعیت فعلی من",purple,false){gps()},lp(top=7));body.addView(c,lp(bottom=10))
+ }
+ private fun homeScheduleCard(){
+  val c=card();c.addView(txt("زمان‌بندی خودکار",gold,18,true));c.addView(caption("زمان روشن‌شدن"))
+  val onMode=prefs.getString("onMode","sunset")?:"sunset";val onLabel=if(onMode=="sunset")"غروب آفتاب (خودکار)" else prefs.getString("onClock","18:00")?:"18:00"
+  c.addView(btn(if(onMode=="sunset")"روشن شدن: غروب آفتاب  ◉" else "روشن شدن: ساعت $onLabel",inner,false){
+   val p=(prefs.getString("onClock","18:00")?:"18:00").split(":");val h=p.getOrNull(0)?.toIntOrNull()?:18;val m=p.getOrNull(1)?.toIntOrNull()?:0
+   TimePickerDialog(this,{_,hour,minute->prefs.edit().putString("onMode","custom").putString("onClock",String.format(Locale.US,"%02d:%02d",hour,minute)).apply();show("home")},h,m,true).show()
+  },lp(top=4,bottom=8))
+  c.addView(btn("استفاده از غروب آفتاب",purple,false){prefs.edit().putString("onMode","sunset").apply();show("home")},lp(bottom=8))
+  c.addView(caption("زمان خاموش‌شدن"));val off=prefs.getString("clock","21:00")?:"21:00"
+  c.addView(btn("خاموش شدن: ساعت $off",inner,false){
+   val p=off.split(":");val h=p.getOrNull(0)?.toIntOrNull()?:21;val m=p.getOrNull(1)?.toIntOrNull()?:0
+   TimePickerDialog(this,{_,hour,minute->prefs.edit().putString("clock",String.format(Locale.US,"%02d:%02d",hour,minute)).apply();show("home")},h,m,true).show()
+  },lp(top=4))
+  c.addView(btn("ذخیره زمان‌بندی",gold,true){saveHomeSchedule()},lp(top=12));body.addView(c,lp(bottom=12))
+ }
+ private fun saveHomeSchedule(){
+  val xy=(prefs.getString("coords","")?:"").split(",");val lat=xy.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=xy.getOrNull(1)?.trim()?.toDoubleOrNull()
+  if(lat==null||lon==null||lat !in -90.0..90.0||lon !in -180.0..180.0){status.text="اول موقعیت فعلی خودت را تشخیص بده.";return}
+  if((prefs.getString("phone","")?:"").isBlank()){status.text="ابتدا شماره ماژول را در تنظیمات وارد و ذخیره کن.";show("settings");return}
+  val off=prefs.getString("clock","21:00")?:"21:00";val mode=prefs.getString("onMode","sunset")?:"sunset"
+  prefs.edit().putBoolean("automatic",true).apply()
+  val onAt=if(mode=="sunset")Sunset.next(lat,lon) else nextClock(prefs.getString("onClock","18:00")?:"18:00")
+  schedule(1,onAt,if(mode=="sunset")"sunset" else "on_custom");schedule(2,nextClock(off),"custom")
+  log("زمان‌بندی خودکار ذخیره شد");status.text="زمان‌بندی ذخیره شد؛ روشن‌شدن "+(if(mode=="sunset")"هنگام غروب آفتاب" else "در ساعت "+(prefs.getString("onClock","18:00")?:"18:00"))+" و خاموش‌شدن ساعت $off"
+ }
  private fun solarCard(){
   val xy=prefs.getString("coords","")?:"";val parts=xy.split(",")
   val lat=parts.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=parts.getOrNull(1)?.trim()?.toDoubleOrNull()
@@ -146,7 +179,7 @@ class MainActivity : Activity() {
   val e=prefs.edit().putString("phone",number).putString("clock",time).putString("coords",coords.text.toString().trim()).putBoolean("automatic",automatic)
   fields(body).forEach{v->val k=v.tag as? String?:return@forEach;e.putString("cmd_$k",(v as EditText).text.toString().trim())}
   e.apply()
-  if(automatic){schedule(1,Sunset.next(lat!!,lon!!),"sunset");schedule(2,nextClock(time),"custom")}
+  if(automatic){val om=prefs.getString("onMode","sunset")?:"sunset";schedule(1,if(om=="sunset")Sunset.next(lat!!,lon!!) else nextClock(prefs.getString("onClock","18:00")?:"18:00"),if(om=="sunset")"sunset" else "on_custom");schedule(2,nextClock(time),"custom")}
   log("تنظیمات ذخیره شد");status.text="تنظیمات ذخیره شد."
  }
  @Suppress("DEPRECATION")
