@@ -137,9 +137,7 @@ class MainActivity : Activity() {
         content.addView(hero, margin(bottom = 14))
         content.addView(locationCard, margin(bottom = 12))
         content.addView(recipientCard, margin(bottom = 12))
-        content.addView(messages, margin(bottom = 12))
         content.addView(modeCard, margin(bottom = 12))
-        content.addView(timeCard, margin(bottom = 12))
         content.addView(saveButton, margin(bottom = 10))
         content.addView(status, margin(bottom = 8))
         scroll.addView(content)
@@ -321,7 +319,7 @@ class MainActivity : Activity() {
         val xy = coords.text.toString().split(",")
         val lat = xy.getOrNull(0)?.trim()?.toDoubleOrNull(); val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull()
         if (automatic && (lat == null || lon == null)) { status.text = "برای حالت اتوماتیک مختصات منطقه را وارد کن."; return }
-        for (v in (root.getChildAt(0) as ScrollView).getChildAt(0).let { it as LinearLayout }.let { findFields(it) }) {
+        for (v in findFields(content)) {
             val key = v.tag as? String ?: continue
             edit.putString("cmd_$key", (v as EditText).text.toString().trim())
         }
@@ -335,11 +333,6 @@ class MainActivity : Activity() {
         if (v is android.view.ViewGroup) for (i in 0 until v.childCount) out.addAll(findFields(v.getChildAt(i)))
         return out
     }
-    private fun send(number: String, body: String) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), 12); return }
-        try {\n            @Suppress("DEPRECATION")\n            SmsManager.getDefault().sendTextMessage(number, null, body, null, null)\n            status.text = "درخواست پیامک ارسال شد."\n        } catch (e: Exception) { status.text = "ارسال ناموفق: ${e.message}" }
-    }
-
     private fun send(number: String, body: String) {
         if (number.isBlank() || body.isBlank()) { status.text = "شماره و متن پیامک را کامل کن."; return }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
