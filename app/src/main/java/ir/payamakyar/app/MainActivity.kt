@@ -449,6 +449,7 @@ class MainActivity : Activity() {
   }
  }
  private inner class PatternInputView(ctx:android.content.Context):View(ctx){
+  override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int){val size=dp(260);setMeasuredDimension(resolveSize(size,widthMeasureSpec),resolveSize(size,heightMeasureSpec))}
   var listener:((String)->Unit)?=null
   private val points=mutableListOf<Int>()
   private val paint=Paint(3)
