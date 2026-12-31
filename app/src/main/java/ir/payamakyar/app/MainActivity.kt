@@ -16,6 +16,12 @@ import android.location.LocationListener
 import android.os.Looper
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
+import android.util.Base64
+import android.view.MotionEvent
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import java.security.SecureRandom
 import android.net.Uri
 import android.telephony.SmsManager
 import android.view.View
@@ -171,7 +177,7 @@ class MainActivity : Activity() {
    cmds.addView(caption("رله $n — فرمان خاموش"));val off=field("متن پیامک خاموش کردن رله $n");off.tag="off$n";off.setText(prefs.getString("cmd_off$n",""));cmds.addView(off)
    if(n<4)cmds.addView(line())
   }
-  body.addView(cmds,lp(bottom=10));body.addView(btn("ذخیره تنظیمات",gold,true){save()})
+  body.addView(cmds,lp(bottom=10));lockSettingsCard();body.addView(btn("ذخیره تنظیمات",gold,true){save()})
  }
  private fun reports(){
   body.addView(section("گزارش‌ها","سوابق فرمان‌ها و ذخیره تنظیمات"))
@@ -346,6 +352,123 @@ class MainActivity : Activity() {
    p.color=muted;p.textSize=dp(10).toFloat();canvas.drawText("طلوع",left,dp(53).toFloat(),p);canvas.drawText("غروب",right-p.measureText("غروب"),dp(53).toFloat(),p)
    val current=java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date());val x=(left+(right-left)*fraction).coerceIn(left,right-p.measureText(current));p.color=white;canvas.drawText(current,x,dp(12).toFloat(),p)
   }
+ }
+
+
+ private var authenticated=false
+ private var lockDialog:AlertDialog?=null
+ override fun onStart(){super.onStart();if(!authenticated)showAppUnlock()}
+ override fun onStop(){lockDialog?.dismiss();lockDialog=null;authenticated=false;super.onStop()}
+ private fun lockSettingsCard(){
+  val c=card();c.addView(txt("قفل برنامه",gold,17,true))
+  val kind=prefs.getString("appLockType","")?:""
+  val label=when(kind){"pin"->"رمز عددی فعال است";"pattern"->"قفل الگویی فعال است";else->"قفل برنامه غیرفعال است"}
+  c.addView(note(label))
+  c.addView(btn("انتخاب یا تغییر قفل",purple,false){showLockChoices()},lp(top=8))
+  body.addView(c,lp(bottom=10))
+ }
+ private fun showLockChoices(){
+  val choices=arrayOf("رمز عددی","الگوی قفل","غیرفعال کردن قفل")
+  AlertDialog.Builder(this).setTitle("روش قفل سنتر یار").setItems(choices){_,which->
+   when(which){0->setPinFlow();1->setPatternFlow();2->AlertDialog.Builder(this).setTitle("غیرفعال کردن قفل").setMessage("قفل برنامه برداشته شود؟").setNegativeButton("انصراف",null).setPositiveButton("غیرفعال کن"){_,_->prefs.edit().remove("appLockType").remove("appLockSalt").remove("appLockHash").apply();status.text="قفل برنامه غیرفعال شد.";show("settings")}.show()}
+  }.setNegativeButton("انصراف",null).show()
+ }
+ private fun setPinFlow(){
+  val input=EditText(this).apply{inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD;setTextColor(white);hint="رمز ۴ تا ۸ رقمی";setHintTextColor(muted);textSize=20f}
+  val dialog=AlertDialog.Builder(this).setTitle("تعیین رمز عددی").setMessage("یک رمز ۴ تا ۸ رقمی وارد کن.").setView(input).setNegativeButton("انصراف",null).setPositiveButton("ادامه",null).create()
+  dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+   val first=input.text.toString()
+   if(!first.matches(Regex("[0-9]{4,8}"))){input.error="رمز باید ۴ تا ۸ رقم باشد";return@setOnClickListener}
+   dialog.dismiss();confirmPin(first)
+  }}
+  dialog.show()
+ }
+ private fun confirmPin(first:String){
+  val input=EditText(this).apply{inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD;setTextColor(white);hint="تکرار رمز";setHintTextColor(muted);textSize=20f}
+  val dialog=AlertDialog.Builder(this).setTitle("تأیید رمز").setMessage("همان رمز را دوباره وارد کن.").setView(input).setNegativeButton("انصراف",null).setPositiveButton("ثبت رمز",null).create()
+  dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+   if(input.text.toString()!=first){input.error="رمزها یکسان نیستند";return@setOnClickListener}
+   storeAppCredential("pin",first);dialog.dismiss();status.text="قفل عددی فعال شد.";show("settings")
+  }}
+  dialog.show()
+ }
+ private fun setPatternFlow(){
+  val view=PatternInputView(this)
+  val dialog=AlertDialog.Builder(this).setTitle("ترسیم الگوی قفل").setMessage("حداقل ۴ نقطه را به ترتیب به هم وصل کن.").setView(view).setNegativeButton("انصراف",null).create()
+  view.listener={pattern->
+   if(pattern.length<4){Toast.makeText(this,"الگو باید حداقل ۴ نقطه داشته باشد.",Toast.LENGTH_SHORT).show();view.clearPattern()}
+   else{dialog.dismiss();confirmPattern(pattern)}
+  }
+  dialog.show()
+ }
+ private fun confirmPattern(first:String){
+  val view=PatternInputView(this)
+  val dialog=AlertDialog.Builder(this).setTitle("تأیید الگو").setMessage("همان الگو را دوباره رسم کن.").setView(view).setNegativeButton("انصراف",null).create()
+  view.listener={pattern->
+   if(pattern==first){storeAppCredential("pattern",first);dialog.dismiss();status.text="قفل الگویی فعال شد.";show("settings")}
+   else{Toast.makeText(this,"الگوها یکسان نیستند؛ دوباره تلاش کن.",Toast.LENGTH_SHORT).show();view.clearPattern()}
+  }
+  dialog.show()
+ }
+ private fun storeAppCredential(kind:String,value:String){
+  val salt=ByteArray(16);SecureRandom().nextBytes(salt)
+  val spec=PBEKeySpec(value.toCharArray(),salt,120000,256)
+  val hash=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+  prefs.edit().putString("appLockType",kind).putString("appLockSalt",Base64.encodeToString(salt,Base64.NO_WRAP)).putString("appLockHash",Base64.encodeToString(hash,Base64.NO_WRAP)).apply()
+ }
+ private fun verifyAppCredential(value:String):Boolean{
+  return try{
+   val salt=Base64.decode(prefs.getString("appLockSalt",""),Base64.NO_WRAP)
+   val expected=Base64.decode(prefs.getString("appLockHash",""),Base64.NO_WRAP)
+   val spec=PBEKeySpec(value.toCharArray(),salt,120000,256)
+   val actual=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+   if(actual.size!=expected.size)return false
+   var diff=0;for(i in actual.indices)diff=diff or (actual[i].toInt() xor expected[i].toInt())
+   diff==0
+  }catch(_:Exception){false}
+ }
+ private fun showAppUnlock(){
+  if(isFinishing||isDestroyed||lockDialog!=null)return
+  val kind=prefs.getString("appLockType","")?:""
+  if(kind.isBlank()){authenticated=true;return}
+  if(kind=="pin"){
+   val input=EditText(this).apply{inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD;setTextColor(white);hint="رمز عددی";setHintTextColor(muted);textSize=22f}
+   val dialog=AlertDialog.Builder(this).setTitle("قفل سنتر یار").setMessage("برای ورود، رمز برنامه را وارد کن.").setView(input).setCancelable(false).setPositiveButton("ورود",null).create()
+   lockDialog=dialog
+   dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+    if(verifyAppCredential(input.text.toString())){authenticated=true;lockDialog=null;dialog.dismiss()}
+    else{input.setText("");input.error="رمز اشتباه است"}
+   }}
+   dialog.show()
+  }else{
+   val view=PatternInputView(this)
+   val dialog=AlertDialog.Builder(this).setTitle("قفل سنتر یار").setMessage("برای ورود، الگوی خود را رسم کن.").setView(view).setCancelable(false).create()
+   lockDialog=dialog
+   view.listener={pattern->if(verifyAppCredential(pattern)){authenticated=true;lockDialog=null;dialog.dismiss()}else{Toast.makeText(this,"الگو اشتباه است.",Toast.LENGTH_SHORT).show();view.clearPattern()}}
+   dialog.show()
+  }
+ }
+ private inner class PatternInputView(ctx:android.content.Context):View(ctx){
+  var listener:((String)->Unit)?=null
+  private val points=mutableListOf<Int>()
+  private val paint=Paint(3)
+  private val path=android.graphics.Path()
+  private var currentX=0f
+  private var currentY=0f
+  private fun center(i:Int):Pair<Float,Float>{val col=i%3;val row=i/3;val side=minOf(width,height).toFloat();val left=(width-side)/2f;val top=(height-side)/2f;val gap=side/4f;return Pair(left+gap*(col+1),top+gap*(row+1))}
+  override fun onDraw(canvas:Canvas){super.onDraw(canvas);val side=minOf(width,height).toFloat();val gap=side/4f
+   if(points.isNotEmpty()){path.reset();val first=center(points.first());path.moveTo(first.first,first.second);for(i in points.drop(1)){val q=center(i);path.lineTo(q.first,q.second)};if(currentX!=0f||currentY!=0f)path.lineTo(currentX,currentY);paint.color=purple;paint.strokeWidth=dp(3).toFloat();paint.style=Paint.Style.STROKE;canvas.drawPath(path,paint)}
+   for(i in 0..8){val q=center(i);paint.style=Paint.Style.FILL;paint.color=if(points.contains(i))gold else muted;canvas.drawCircle(q.first,q.second,dp(if(points.contains(i))9 else 6).toFloat(),paint);if(points.contains(i)){paint.color=purple;paint.style=Paint.Style.STROKE;paint.strokeWidth=dp(2).toFloat();canvas.drawCircle(q.first,q.second,dp(14).toFloat(),paint)}}
+  }
+  override fun onTouchEvent(event:MotionEvent):Boolean{
+   when(event.action){
+    MotionEvent.ACTION_DOWN->{points.clear();currentX=event.x;currentY=event.y;addPoint(event.x,event.y);invalidate();return true}
+    MotionEvent.ACTION_MOVE->{currentX=event.x;currentY=event.y;addPoint(event.x,event.y);invalidate();return true}
+    MotionEvent.ACTION_UP->{currentX=0f;currentY=0f;invalidate();if(points.isNotEmpty())listener?.invoke(points.joinToString(""){it.toString()});return true}
+   };return true
+  }
+  private fun addPoint(x:Float,y:Float){for(i in 0..8){if(points.contains(i))continue;val q=center(i);if(kotlin.math.hypot((x-q.first).toDouble(),(y-q.second).toDouble())<dp(27)){points.add(i);return}}}
+  fun clearPattern(){points.clear();currentX=0f;currentY=0f;invalidate()}
  }
 
  private fun fields(v:View):List<View>{val a=mutableListOf<View>();if(v is EditText&&v.tag is String)a.add(v);if(v is android.view.ViewGroup)for(i in 0 until v.childCount)a.addAll(fields(v.getChildAt(i)));return a}
