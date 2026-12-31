@@ -165,19 +165,23 @@ class MainActivity : Activity() {
  private fun duration(ms:Long):String{val mins=(ms/60000).coerceAtLeast(0);return "${mins/60} ساعت و ${mins%60} دقیقه"}
 
  private fun settings(){
-  body.addView(section("تنظیمات","شماره ماژول، موقعیت و فرمان‌ها"))
-  val m=card();m.addView(txt("ماژول و زمان خاموشی",gold,17,true))
-  m.addView(caption("شماره سیم‌کارت ماژول"));phone=field("شماره سیم‌کارت");phone.setText(prefs.getString("phone",""));m.addView(phone)
-  m.addView(caption("ساعت خاموشی خودکار"));clock=field("مثلاً 23:00");clock.setText(prefs.getString("clock","21:00"));m.addView(clock)
+  body.addView(section("تنظیمات","مدیریت ماژول، موقعیت و دسترسی برنامه"))
+  val m=card();m.addView(txt("اتصال به ماژول",gold,17,true))
+  m.addView(note("شماره سیم‌کارتی که پیامک فرمان‌ها به آن ارسال می‌شود."))
+  m.addView(caption("شماره سیم‌کارت ماژول"));phone=field("مثلاً 09xxxxxxxxx");phone.setText(prefs.getString("phone",""));m.addView(phone,lp(top=4))
   body.addView(m,lp(bottom=10))
   homeLocationCard()
-  val cmds=card();cmds.addView(txt("فرمان‌های پیامکی چهار رله",gold,17,true));cmds.addView(note("فرمان‌ها باید مطابق دفترچه ماژول واقعی باشند."))
+  val cmds=card();cmds.addView(txt("فرمان‌های رله‌ها",gold,17,true));cmds.addView(note("متن پیامک‌ها را دقیقاً مطابق دفترچه ماژول وارد کن."))
   for(n in 1..4){
-   cmds.addView(caption("رله $n — فرمان روشن"));val on=field("متن پیامک روشن کردن رله $n");on.tag="on$n";on.setText(prefs.getString("cmd_on$n",""));cmds.addView(on)
-   cmds.addView(caption("رله $n — فرمان خاموش"));val off=field("متن پیامک خاموش کردن رله $n");off.tag="off$n";off.setText(prefs.getString("cmd_off$n",""));cmds.addView(off)
-   if(n<4)cmds.addView(line())
+   val relay=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,12)}
+   relay.addView(txt("رله $n",gold,15,true))
+   relay.addView(caption("فرمان روشن"));val on=field("متن پیامک روشن کردن");on.tag="on$n";on.setText(prefs.getString("cmd_on$n",""));relay.addView(on,lp(top=3))
+   relay.addView(caption("فرمان خاموش"));val off=field("متن پیامک خاموش کردن");off.tag="off$n";off.setText(prefs.getString("cmd_off$n",""));relay.addView(off,lp(top=3))
+   cmds.addView(relay,lp(top=if(n==1)8 else 7))
   }
-  body.addView(cmds,lp(bottom=10));lockSettingsCard();body.addView(btn("ذخیره تنظیمات",gold,true){save()})
+  body.addView(cmds,lp(bottom=10))
+  lockSettingsCard()
+  body.addView(btn("ذخیره تنظیمات",gold,true){save()},lp(top=4,bottom=12))
  }
  private fun reports(){
   body.addView(section("گزارش‌ها","سوابق فرمان‌ها و ذخیره تنظیمات"))
@@ -248,14 +252,14 @@ class MainActivity : Activity() {
   log("زمان‌بندی دلخواه ذخیره شد: "+enabled.size+" برنامه")
   status.text=enabled.size.toString()+" برنامه روزانه ذخیره و فعال شد."
  }
- private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=12f;setTextColor(if(page==p)gold else muted);background=round(if(page==p)inner else panel,10);setOnClickListener{show(p)}}
+ private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=12f;setTextColor(if(page==p)gold else muted);background=if(page==p)round(inner,10,gold) else round(panel,10);setOnClickListener{show(p)}}
  private fun save(){
-  val number=phone.text.toString().trim();val time=clock.text.toString().trim();val xy=coords.text.toString().split(",")
+  val number=phone.text.toString().trim();val xy=coords.text.toString().split(",")
   val lat=xy.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=xy.getOrNull(1)?.trim()?.toDoubleOrNull()
   if(number.isBlank()){status.text="شماره سیم‌کارت ماژول را وارد کن.";return}
-  if(!time.matches(Regex("[0-2][0-9]:[0-5][0-9]"))||time.substring(0,2).toInt()>23){status.text="زمان را مثل 23:30 وارد کن.";return}
   if(automatic&&(lat==null||lon==null||lat !in -90.0..90.0||lon !in -180.0..180.0)){status.text="مختصات معتبر منطقه را وارد کن.";return}
-  val e=prefs.edit().putString("phone",number).putString("clock",time).putString("coords",coords.text.toString().trim()).putBoolean("automatic",automatic)
+  val time=prefs.getString("clock","21:00")?:"21:00"
+  val e=prefs.edit().putString("phone",number).putString("coords",coords.text.toString().trim()).putBoolean("automatic",automatic)
   fields(body).forEach{v->val k=v.tag as? String?:return@forEach;e.putString("cmd_$k",(v as EditText).text.toString().trim())}
   e.apply()
   if(automatic){val om=prefs.getString("onMode","sunset")?:"sunset";schedule(1,if(om=="sunset")Sunset.next(lat!!,lon!!) else nextClock(prefs.getString("onClock","18:00")?:"18:00"),if(om=="sunset")"sunset" else "on_custom");schedule(2,nextClock(time),"custom")}
