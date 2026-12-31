@@ -92,7 +92,7 @@ class MainActivity : Activity() {
    val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
    for(n in 1..relayCount){
     val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-    row.addView(txt("رله $n",white,16,true),LinearLayout.LayoutParams(0,-2,1f))
+    row.addView(txt(relayName(n),white,16,true),LinearLayout.LayoutParams(0,-2,1f))
     row.addView(btn("روشن",gold,true){sendRelay(n,true)},LinearLayout.LayoutParams(dp(78),dp(42)))
     row.addView(btn("خاموش",purple,false){sendRelay(n,false)},LinearLayout.LayoutParams(dp(78),dp(42)).apply{marginStart=dp(6)})
     c.addView(row);if(n<relayCount)c.addView(line())
@@ -178,7 +178,10 @@ class MainActivity : Activity() {
   val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
   for(n in 1..relayCount){
    val relay=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,12)}
-   relay.addView(txt("رله $n",gold,15,true))
+   relay.addView(txt("تنظیمات رله $n",gold,15,true))
+   val name=field("مثلاً چراغ سالن");name.tag="relay_name_$n";name.setText(prefs.getString("relay_name_$n","رله $n")?:"رله $n");relay.addView(caption("نام دلخواه رله"));relay.addView(name,lp(top=3))
+   val auto=CheckBox(this).apply{text="فعال در حالت اتوماتیک و زمان‌بندی";setTextColor(white);isChecked=prefs.getBoolean("auto_relay_$n",true);tag="auto_relay_$n"}
+   relay.addView(auto,lp(top=4))
    relay.addView(caption("فرمان روشن"));val on=field("متن پیامک روشن کردن");on.tag="on$n";on.setText(prefs.getString("cmd_on$n",""));relay.addView(on,lp(top=3))
    relay.addView(caption("فرمان خاموش"));val off=field("متن پیامک خاموش کردن");off.tag="off$n";off.setText(prefs.getString("cmd_off$n",""));relay.addView(off,lp(top=3))
    relay.addView(btn("حذف این رله",purple,false){removeRelay(n)},lp(top=6))
@@ -231,10 +234,11 @@ class MainActivity : Activity() {
   body.addView(c,lp(bottom=12))
  }
 
+ private fun relayName(n:Int)=prefs.getString("relay_name_$n","رله $n")?.takeIf{it.isNotBlank()}?: "رله $n"
  private fun addRelay(){
   val count=prefs.getInt("relayCount",4).coerceIn(1,20)
   if(count>=20){status.text="حداکثر ۲۰ رله قابل تعریف است.";return}
-  prefs.edit().putInt("relayCount",count+1).apply();show("settings");status.text="رله جدید اضافه شد؛ فرمان‌های آن را وارد کن."
+  prefs.edit().putInt("relayCount",count+1).putString("relay_name_"+(count+1),"رله "+(count+1)).putBoolean("auto_relay_"+(count+1),true).apply();show("settings");status.text="رله جدید اضافه شد؛ نام و فرمان‌های آن را تنظیم کن."
  }
  private fun removeRelay(index:Int){
   val count=prefs.getInt("relayCount",4).coerceIn(1,20)
@@ -242,8 +246,12 @@ class MainActivity : Activity() {
   AlertDialog.Builder(this).setTitle("حذف رله $index").setMessage("این رله از تنظیمات و کنترل دستی حذف شود؟")
    .setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->
     val e=prefs.edit()
-    for(i in index until count){for(action in listOf("on","off"))e.putString("cmd_"+action+i,prefs.getString("cmd_"+action+(i+1),"")?:"")}
-    e.remove("cmd_on$count").remove("cmd_off$count").putInt("relayCount",count-1).apply()
+    for(i in index until count){
+     for(action in listOf("on","off"))e.putString("cmd_"+action+i,prefs.getString("cmd_"+action+(i+1),"")?:"")
+     e.putString("relay_name_"+i,prefs.getString("relay_name_"+(i+1),"رله "+(i+1))?:"رله "+(i+1))
+      .putBoolean("auto_relay_"+i,prefs.getBoolean("auto_relay_"+(i+1),true))
+    }
+    e.remove("cmd_on$count").remove("cmd_off$count").remove("relay_name_$count").remove("auto_relay_$count").putInt("relayCount",count-1).apply()
     show("settings");status.text="رله حذف شد."
    }.show()
  }
@@ -316,7 +324,13 @@ class MainActivity : Activity() {
   if(automatic&&(lat==null||lon==null||lat !in -90.0..90.0||lon !in -180.0..180.0)){status.text="مختصات معتبر منطقه را وارد کن.";return}
   val time=prefs.getString("clock","21:00")?:"21:00"
   val e=prefs.edit().putString("phone",number).putString("coords",coords.text.toString().trim()).putBoolean("automatic",automatic)
-  fields(body).forEach{v->val k=v.tag as? String?:return@forEach;e.putString("cmd_$k",(v as EditText).text.toString().trim())}
+  fields(body).forEach{v->
+   val k=v.tag as? String?:return@forEach
+   val value=(v as EditText).text.toString().trim()
+   if(k.startsWith("relay_name_"))e.putString(k,value.ifBlank{"رله "+k.substringAfterLast("_")})
+   else e.putString("cmd_$k",value)
+  }
+  checks(body).filter{(it.tag as? String)?.startsWith("auto_relay_")==true}.forEach{v->e.putBoolean(v.tag as String,v.isChecked)}
   e.apply()
   if(automatic){val om=prefs.getString("onMode","sunset")?:"sunset";schedule(1,if(om=="sunset")Sunset.next(lat!!,lon!!) else nextClock(prefs.getString("onClock","18:00")?:"18:00"),if(om=="sunset")"sunset" else "on_custom");schedule(2,nextClock(time),"custom")}
   log("تنظیمات ذخیره شد");status.text="تنظیمات ذخیره شد."
