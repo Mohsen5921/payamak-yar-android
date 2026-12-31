@@ -67,12 +67,12 @@ class MainActivity : Activity() {
  private fun home(){
   homeLocationCard()
   solarCard()
-  if(automatic) homeScheduleCard()
   body.addView(section("کنترل روشنایی","انتخاب حالت عملکرد"))
   val modes=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(panel,13,purple);setPadding(dp(4),dp(4),dp(4),dp(4))}
   modes.addView(mode("اتوماتیک",true),LinearLayout.LayoutParams(0,dp(44),1f))
   modes.addView(mode("دستی",false),LinearLayout.LayoutParams(0,dp(44),1f))
-  body.addView(modes,lp(bottom=12))
+  body.addView(modes,lp(bottom=8))
+  if(automatic) homeScheduleCard()
   val c=card()
   if(automatic){c.addView(txt("برنامه خودکار",gold,18,true));c.addView(note("زمان‌بندی پس از ذخیره، هر روز برای چهار رله اجرا می‌شود."));c.addView(note("شماره ماژول و فرمان‌های پیامکی را یک‌بار از تنظیمات وارد کن."))}
   else{
