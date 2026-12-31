@@ -24,6 +24,7 @@ class SmsAlarmReceiver : BroadcastReceiver() {
         if (phone.isBlank() || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
         val turnOn = kind == "sunset" || kind == "on_custom" || slotMatch?.groupValues?.get(1) == "on"
         for (relay in 1..prefs.getInt("relayCount", 4).coerceIn(1, 20)) {
+            if (!prefs.getBoolean("auto_relay_$relay", true)) continue
             val key = (if (turnOn) "on" else "off") + relay
             val body = prefs.getString("cmd_$key", "") ?: ""
             if (body.isNotBlank()) {
