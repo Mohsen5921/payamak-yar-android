@@ -43,6 +43,7 @@ class MainActivity : Activity() {
  private lateinit var body:LinearLayout
  private var automatic=true
  private var page="home"
+ private val navButtons=mutableMapOf<String,Button>()
  private val bg=Color.rgb(15,14,22)
  private val panel=Color.rgb(30,27,41)
  private val inner=Color.rgb(42,36,54)
@@ -72,7 +73,8 @@ class MainActivity : Activity() {
   if(ContextCompat.checkSelfPermission(this,Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED)
    ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.SEND_SMS),11)
  }
- private fun show(p:String){page=p;body.removeAllViews();when(p){"home"->home();"settings"->settings();else->reports()}}
+ private fun show(p:String){page=p;updateNav();body.removeAllViews();when(p){"home"->home();"settings"->settings();else->reports()}}
+ private fun updateNav(){navButtons.forEach{(key,button)->val active=key==page;button.setTextColor(if(active)gold else muted);button.background=if(active)round(inner,10,gold) else round(panel,10)}}
  private fun home(){
   solarCard()
   body.addView(section("کنترل روشنایی","انتخاب حالت عملکرد"))
@@ -306,7 +308,7 @@ class MainActivity : Activity() {
   log("زمان‌بندی دلخواه ذخیره شد: "+enabled.size+" برنامه")
   status.text=enabled.size.toString()+" برنامه روزانه ذخیره و فعال شد."
  }
- private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=12f;setTextColor(if(page==p)gold else muted);background=if(page==p)round(inner,10,gold) else round(panel,10);setOnClickListener{show(p)}}
+ private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=12f;navButtons[p]=this;setOnClickListener{show(p)}}.also{updateNav()}
  private fun save(){
   val number=phone.text.toString().trim();val xy=coords.text.toString().split(",")
   val lat=xy.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=xy.getOrNull(1)?.trim()?.toDoubleOrNull()
