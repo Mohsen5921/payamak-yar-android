@@ -196,7 +196,7 @@ class MainActivity : Activity() {
   c.addView(note("تا چهار برنامه روزانه روشن و خاموش؛ هر برنامه را جداگانه فعال کن."))
   for(i in 1..4){
    c.addView(line())
-   val enabled=CheckBox(this).apply{text="فعال‌سازی برنامه "+i;setTextColor(white);isChecked=prefs.getBoolean("slot_"+i+"_enabled",false);tag="slot_enabled_"+i}
+   val enabled=CheckBox(this).apply{text="فعال‌سازی برنامه "+i;setTextColor(white);isChecked=prefs.getBoolean("slot_"+i+"_enabled",false);tag="slot_enabled_"+i;setOnCheckedChangeListener{_,checked->prefs.edit().putBoolean("slot_"+i+"_enabled",checked).apply()}}
    c.addView(enabled)
    val on=prefs.getString("slot_"+i+"_on","18:00")?:"18:00"
    val off=prefs.getString("slot_"+i+"_off","23:00")?:"23:00"
@@ -222,7 +222,7 @@ class MainActivity : Activity() {
   }
   if(enabled.isEmpty()){status.text="حداقل یک برنامه را فعال کن.";return}
   if((prefs.getString("phone","")?:"").isBlank()){status.text="ابتدا شماره ماژول را در تنظیمات وارد کن.";show("settings");return}
-  if((1..4).any{(prefs.getString("cmd_on"+it,"")?:"").isBlank()||(prefs.getString("cmd_off"+it,"")?:"").isBlank()}){status.text="فرمان روشن و خاموش هر چهار رله را در تنظیمات تکمیل کن.";show("settings");return}
+  if((1..4).none{!(prefs.getString("cmd_on"+it,"")?:"").isBlank()&&!(prefs.getString("cmd_off"+it,"")?:"").isBlank()}){status.text="فرمان‌های روشن و خاموش را در تنظیمات وارد کن.";show("settings");return}
   cancelCustomAlarms()
   val am=getSystemService(ALARM_SERVICE) as AlarmManager
   if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return}
