@@ -71,11 +71,14 @@ class MainActivity : Activity() {
   val modes=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(panel,13,purple);setPadding(dp(4),dp(4),dp(4),dp(4))}
   modes.addView(mode("اتوماتیک",true),LinearLayout.LayoutParams(0,dp(44),1f))
   modes.addView(mode("دستی",false),LinearLayout.LayoutParams(0,dp(44),1f))
+  modes.addView(customMode(),LinearLayout.LayoutParams(0,dp(44),1f))
   body.addView(modes,lp(bottom=8))
-  if(automatic) homeScheduleCard()
+  val controlMode=prefs.getString("controlMode",if(automatic)"auto" else "manual")?:"auto"
+  if(controlMode=="auto") homeScheduleCard()
+  if(controlMode=="scheduled") customScheduleCard()
   val c=card()
-  if(automatic){c.addView(txt("برنامه خودکار",gold,18,true));c.addView(note("زمان‌بندی پس از ذخیره، هر روز برای چهار رله اجرا می‌شود."));c.addView(note("شماره ماژول و فرمان‌های پیامکی را یک‌بار از تنظیمات وارد کن."))}
-  else{
+  if(controlMode=="auto"){c.addView(txt("برنامه خودکار",gold,18,true));c.addView(note("زمان‌بندی پس از ذخیره، هر روز برای چهار رله اجرا می‌شود."));c.addView(note("شماره ماژول و فرمان‌های پیامکی را یک‌بار از تنظیمات وارد کن."))}
+  else if(controlMode=="manual"){
    c.addView(txt("کنترل دستی رله‌ها",gold,18,true));c.addView(note("هر رله را جداگانه روشن یا خاموش کن."))
    for(n in 1..4){
     val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
@@ -173,7 +176,64 @@ class MainActivity : Activity() {
   if(entries.isEmpty())c.addView(note("هنوز گزارشی ثبت نشده است.")) else entries.forEach{c.addView(note(it));c.addView(line())}
   body.addView(c);body.addView(btn("پاک کردن گزارش‌ها",purple,false){prefs.edit().remove("logs").apply();status.text="گزارش‌ها پاک شدند.";reports()},lp(top=10))
  }
- private fun mode(t:String,a:Boolean)=btn(t,if(automatic==a)gold else inner,automatic==a){automatic=a;prefs.edit().putBoolean("automatic",a).apply();show("home")}
+ private fun mode(t:String,a:Boolean):Button {
+  val selected=(prefs.getString("controlMode",if(automatic)"auto" else "manual")?:"auto")==if(a)"auto" else "manual"
+  return btn(t,if(selected)gold else inner,selected){automatic=a;prefs.edit().putBoolean("automatic",a).putString("controlMode",if(a)"auto" else "manual").apply();cancelCustomAlarms();show("home")}
+ }
+ private fun customMode():Button {
+  val selected=(prefs.getString("controlMode",if(automatic)"auto" else "manual")?:"auto")=="scheduled"
+  return btn("زمان‌بندی",if(selected)gold else inner,selected){automatic=true;prefs.edit().putBoolean("automatic",true).putString("controlMode","scheduled").apply();show("home")}
+ }
+ private fun cancelCustomAlarms(){
+  val am=getSystemService(ALARM_SERVICE) as AlarmManager
+  for(i in 1..4)for(id in listOf(100+i,200+i)){
+   val pi=PendingIntent.getBroadcast(this,id,Intent(this,SmsAlarmReceiver::class.java),PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+   if(pi!=null)am.cancel(pi)
+  }
+ }
+ private fun customScheduleCard(){
+  val c=card();c.addView(txt("زمان‌بندی دلخواه",gold,18,true))
+  c.addView(note("تا چهار برنامه روزانه روشن و خاموش؛ هر برنامه را جداگانه فعال کن."))
+  for(i in 1..4){
+   c.addView(line())
+   val enabled=CheckBox(this).apply{text="فعال‌سازی برنامه "+i;setTextColor(white);isChecked=prefs.getBoolean("slot_"+i+"_enabled",false);tag="slot_enabled_"+i}
+   c.addView(enabled)
+   val on=prefs.getString("slot_"+i+"_on","18:00")?:"18:00"
+   val off=prefs.getString("slot_"+i+"_off","23:00")?:"23:00"
+   c.addView(btn("روشن شدن: "+on,inner,false){pickSlotTime(i,true)},lp(top=3,bottom=4))
+   c.addView(btn("خاموش شدن: "+off,inner,false){pickSlotTime(i,false)},lp(bottom=5))
+  }
+  c.addView(btn("ذخیره برنامه‌ها",gold,true){saveCustomSchedules(c)},lp(top=10))
+  body.addView(c,lp(bottom=12))
+ }
+ private fun pickSlotTime(i:Int,on:Boolean){
+  val key="slot_"+i+"_"+(if(on)"on" else "off");val value=prefs.getString(key,if(on)"18:00" else "23:00")?:"18:00"
+  val p=value.split(":");val h=p.getOrNull(0)?.toIntOrNull()?:18;val m=p.getOrNull(1)?.toIntOrNull()?:0
+  TimePickerDialog(this,{_,hour,minute->prefs.edit().putString(key,String.format(Locale.US,"%02d:%02d",hour,minute)).apply();show("home")},h,m,true).show()
+ }
+ private fun saveCustomSchedules(card:LinearLayout){
+  val enabled=mutableListOf<Int>()
+  for(i in 1..4){
+   val check=fields(card).filterIsInstance<CheckBox>().firstOrNull{it.tag=="slot_enabled_"+i}
+   val active=check?.isChecked==true
+   val on=prefs.getString("slot_"+i+"_on","18:00")?:"18:00";val off=prefs.getString("slot_"+i+"_off","23:00")?:"23:00"
+   if(active){if(!on.matches(Regex("[0-2][0-9]:[0-5][0-9]"))||on.substring(0,2).toInt()>23||!off.matches(Regex("[0-2][0-9]:[0-5][0-9]"))||off.substring(0,2).toInt()>23){status.text="ساعت برنامه "+i+" معتبر نیست.";return};enabled.add(i)}
+   prefs.edit().putBoolean("slot_"+i+"_enabled",active).apply()
+  }
+  if(enabled.isEmpty()){status.text="حداقل یک برنامه را فعال کن.";return}
+  if((prefs.getString("phone","")?:"").isBlank()){status.text="ابتدا شماره ماژول را در تنظیمات وارد کن.";show("settings");return}
+  if((1..4).any{(prefs.getString("cmd_on"+it,"")?:"").isBlank()||(prefs.getString("cmd_off"+it,"")?:"").isBlank()}){status.text="فرمان روشن و خاموش هر چهار رله را در تنظیمات تکمیل کن.";show("settings");return}
+  cancelCustomAlarms()
+  val am=getSystemService(ALARM_SERVICE) as AlarmManager
+  if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return}
+  for(i in enabled){
+   schedule(100+i,nextClock(prefs.getString("slot_"+i+"_on","18:00")?:"18:00"),"slot_on_"+i)
+   schedule(200+i,nextClock(prefs.getString("slot_"+i+"_off","23:00")?:"23:00"),"slot_off_"+i)
+  }
+  prefs.edit().putBoolean("automatic",true).putString("controlMode","scheduled").apply()
+  log("زمان‌بندی دلخواه ذخیره شد: "+enabled.size+" برنامه")
+  status.text=enabled.size.toString()+" برنامه روزانه ذخیره و فعال شد."
+ }
  private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=12f;setTextColor(if(page==p)gold else muted);background=round(if(page==p)inner else panel,10);setOnClickListener{show(p)}}
  private fun save(){
   val number=phone.text.toString().trim();val time=clock.text.toString().trim();val xy=coords.text.toString().split(",")
