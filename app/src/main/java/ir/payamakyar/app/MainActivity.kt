@@ -140,8 +140,7 @@ class MainActivity : Activity() {
   val xy=prefs.getString("coords","")?:"";val parts=xy.split(",")
   val lat=parts.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=parts.getOrNull(1)?.trim()?.toDoubleOrNull()
   val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت هنوز مشخص نشده"
-  val c=card();c.addView(txt("اوقات شرعی",gold,17,true));c.addView(txt(place,white,15,true))
-  if(lat!=null&&lon!=null)c.addView(txt(String.format(Locale.US,"%.4f, %.4f",lat,lon),muted,11))
+  val c=card();c.addView(txt("اوقات شرعی امروز",gold,17,true))
   val date=try{android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa_IR@calendar=persian")).format(Date())}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
   c.addView(txt(date,muted,12))
   if(lat==null||lon==null){c.addView(note("برای تنظیم موقعیت، به بخش تنظیمات برو."));c.addView(btn("رفتن به تنظیمات",purple,false){show("settings")},lp(top=8))}
