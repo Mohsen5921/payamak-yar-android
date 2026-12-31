@@ -11,6 +11,28 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("automatic", false)) return
+        val controlMode = prefs.getString("controlMode", "auto") ?: "auto"
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) return
+        if (controlMode == "scheduled") {
+            for (slot in 1..4) {
+                if (!prefs.getBoolean("slot_" + slot + "_enabled", false)) continue
+                for (action in listOf("on", "off")) {
+                    val parts = (prefs.getString("slot_" + slot + "_" + action, if (action == "on") "18:00" else "23:00") ?: "18:00").split(":")
+                    if (parts.size != 2) continue
+                    val at = Calendar.getInstance().apply {
+                        set(Calendar.HOUR_OF_DAY, parts[0].toIntOrNull() ?: continue)
+                        set(Calendar.MINUTE, parts[1].toIntOrNull() ?: continue)
+                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                        if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+                    }.timeInMillis
+                    val isOn = action == "on"
+                    schedule(context, alarm, (if (isOn) 100 else 200) + slot, at, "slot_" + action + "_" + slot)
+                }
+            }
+            return
+        }
+        if (controlMode == "manual") return
         val coords = (prefs.getString("coords", "") ?: "").split(",")
         val lat = coords.getOrNull(0)?.trim()?.toDoubleOrNull() ?: return
         val lon = coords.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return
@@ -23,8 +45,6 @@ class BootReceiver : BroadcastReceiver() {
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis
-        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (android.os.Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) return
         val onMode = prefs.getString("onMode", "sunset") ?: "sunset"
         val nextOn = if (onMode == "sunset") Sunset.next(lat, lon) else {
             val onParts = (prefs.getString("onClock", "18:00") ?: "18:00").split(":")
