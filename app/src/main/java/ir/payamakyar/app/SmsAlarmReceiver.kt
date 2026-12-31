@@ -17,13 +17,13 @@ class SmsAlarmReceiver : BroadcastReceiver() {
         if (!prefs.getBoolean("automatic", false)) return
         val kind = intent.getStringExtra("kind") ?: return
         val controlMode = prefs.getString("controlMode", "auto") ?: "auto"
-        val slotMatch = Regex("slot_(on|off)_([1-4])").matchEntire(kind)
+        val slotMatch = Regex("slot_(on|off)_([1-9]|1[0-9]|20)").matchEntire(kind)
         if (slotMatch != null && controlMode != "scheduled") return
         if (slotMatch == null && controlMode == "scheduled") return
         val phone = prefs.getString("phone", "") ?: return
         if (phone.isBlank() || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
         val turnOn = kind == "sunset" || kind == "on_custom" || slotMatch?.groupValues?.get(1) == "on"
-        for (relay in 1..4) {
+        for (relay in 1..prefs.getInt("relayCount", 4).coerceIn(1, 20)) {
             val key = (if (turnOn) "on" else "off") + relay
             val body = prefs.getString("cmd_$key", "") ?: ""
             if (body.isNotBlank()) {
