@@ -20,9 +20,12 @@ class BootReceiver : BroadcastReceiver() {
                 for (action in listOf("on", "off")) {
                     val parts = (prefs.getString("slot_" + slot + "_" + action, if (action == "on") "18:00" else "23:00") ?: "18:00").split(":")
                     if (parts.size != 2) continue
+                    val hour = parts[0].toIntOrNull() ?: continue
+                    val minute = parts[1].toIntOrNull() ?: continue
+                    if (hour !in 0..23 || minute !in 0..59) continue
                     val at = Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY, parts[0].toIntOrNull() ?: continue)
-                        set(Calendar.MINUTE, parts[1].toIntOrNull() ?: continue)
+                        set(Calendar.HOUR_OF_DAY, hour)
+                        set(Calendar.MINUTE, minute)
                         set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                         if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
                     }.timeInMillis
