@@ -212,7 +212,7 @@ class MainActivity : Activity() {
  }
  private fun customScheduleCard(){
   val c=card();c.addView(txt("زمان‌بندی دلخواه",gold,18,true))
-  c.addView(note("تا چهار برنامه روزانه روشن و خاموش؛ هر برنامه را جداگانه فعال کن."))
+  c.addView(note("برای هر تعداد برنامه تا سقف ۲۰ مورد، ساعت روشن و خاموش را جداگانه تنظیم کن."))
   val count=prefs.getInt("scheduleCount",4).coerceIn(1,20)
   for(i in 1..count){
    c.addView(line())
@@ -291,7 +291,7 @@ class MainActivity : Activity() {
   }
   if(enabled.isEmpty()){status.text="حداقل یک برنامه را فعال کن.";return}
   if((prefs.getString("phone","")?:"").isBlank()){status.text="ابتدا شماره ماژول را در تنظیمات وارد کن.";show("settings");return}
-  if((1..4).none{!(prefs.getString("cmd_on"+it,"")?:"").isBlank()&&!(prefs.getString("cmd_off"+it,"")?:"").isBlank()}){status.text="فرمان‌های روشن و خاموش را در تنظیمات وارد کن.";show("settings");return}
+  if((1..prefs.getInt("relayCount",4).coerceIn(1,20)).none{!(prefs.getString("cmd_on"+it,"")?:"").isBlank()&&!(prefs.getString("cmd_off"+it,"")?:"").isBlank()}){status.text="فرمان‌های روشن و خاموش را در تنظیمات وارد کن.";show("settings");return}
   val am=getSystemService(ALARM_SERVICE) as AlarmManager
   if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){
    prefs.edit().putBoolean("pendingCustomSave",true).apply()
