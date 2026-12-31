@@ -96,8 +96,13 @@ class MainActivity : Activity() {
  }
  private fun homeScheduleCard(){
   val c=card();c.addView(txt("زمان‌بندی خودکار",gold,18,true));c.addView(caption("زمان روشن‌شدن"))
-  val onMode=prefs.getString("onMode","sunset")?:"sunset";val onLabel=if(onMode=="sunset")"غروب آفتاب (خودکار)" else prefs.getString("onClock","18:00")?:"18:00"
-  c.addView(btn(if(onMode=="sunset")"روشن شدن: غروب آفتاب  ◉" else "روشن شدن: ساعت $onLabel",inner,false){
+  val onMode=prefs.getString("onMode","sunset")?:"sunset"
+  val onLabel=if(onMode=="sunset"){
+   val xy=(prefs.getString("coords","")?:"").split(",")
+   val lat=xy.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=xy.getOrNull(1)?.trim()?.toDoubleOrNull()
+   if(lat!=null&&lon!=null)java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(Sunset.next(lat,lon))) else "موقعیت را انتخاب کن"
+  }else prefs.getString("onClock","18:00")?:"18:00"
+  c.addView(btn(if(onMode=="sunset")"روشن شدن: ساعت $onLabel (غروب آفتاب)" else "روشن شدن: ساعت $onLabel",inner,false){
    val p=(prefs.getString("onClock","18:00")?:"18:00").split(":");val h=p.getOrNull(0)?.toIntOrNull()?:18;val m=p.getOrNull(1)?.toIntOrNull()?:0
    TimePickerDialog(this,{_,hour,minute->prefs.edit().putString("onMode","custom").putString("onClock",String.format(Locale.US,"%02d:%02d",hour,minute)).apply();show("home")},h,m,true).show()
   },lp(top=4,bottom=8))
