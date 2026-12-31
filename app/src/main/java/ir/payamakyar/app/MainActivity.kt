@@ -85,7 +85,7 @@ class MainActivity : Activity() {
   val lat=parts.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=parts.getOrNull(1)?.trim()?.toDoubleOrNull()
   val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت هنوز مشخص نشده"
   val c=card();c.addView(txt("وضعیت خورشید",gold,17,true));c.addView(txt(place,white,15,true))
-  val date=try{val pc=android.icu.util.PersianCalendar();android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa")).format(pc.time)}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
+  val date=try{val pc=android.icu.util.Calendar.getInstance(android.icu.util.ULocale("fa_IR@calendar=persian"));android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa")).format(pc.time)}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
   c.addView(txt(date,muted,12))
   if(lat==null||lon==null){c.addView(note("برای نمایش طلوع و غروب، موقعیت را از تنظیمات با GPS پیدا کن."));c.addView(btn("تشخیص موقعیت",purple,false){show("settings")},lp(top=8))}
   else{
