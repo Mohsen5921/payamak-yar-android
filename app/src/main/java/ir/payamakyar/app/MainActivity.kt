@@ -85,6 +85,7 @@ class MainActivity : Activity() {
   val lat=parts.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=parts.getOrNull(1)?.trim()?.toDoubleOrNull()
   val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت هنوز مشخص نشده"
   val c=card();c.addView(txt("وضعیت خورشید",gold,17,true));c.addView(txt(place,white,15,true))
+  if(lat!=null&&lon!=null)c.addView(txt(String.format(Locale.US,"%.4f, %.4f",lat,lon),muted,11))
   val date=try{val pc=android.icu.util.Calendar.getInstance(android.icu.util.ULocale("fa_IR@calendar=persian"));android.icu.text.SimpleDateFormat("EEEE، d MMMM yyyy",android.icu.util.ULocale("fa")).format(pc.time)}catch(_:Exception){java.text.SimpleDateFormat("yyyy/MM/dd",Locale.getDefault()).format(Date())}
   c.addView(txt(date,muted,12))
   if(lat==null||lon==null){c.addView(note("برای نمایش طلوع و غروب، موقعیت را از تنظیمات با GPS پیدا کن."));c.addView(btn("تشخیص موقعیت",purple,false){show("settings")},lp(top=8))}
@@ -158,7 +159,7 @@ class MainActivity : Activity() {
   if(loc==null){status.text="موقعیت پیدا نشد؛ مکان‌یابی گوشی را روشن کن.";return}
   val xy=String.format(Locale.US,"%.6f,%.6f",loc.latitude,loc.longitude)
   val place=try{if(Geocoder.isPresent()) Geocoder(this,Locale("fa")).getFromLocation(loc.latitude,loc.longitude,1)?.firstOrNull()?.let{it.locality?:it.subAdminArea?:it.adminArea} else null}catch(_:Exception){null}
-  val label=place?: "منطقه شناسایی شد"
+  val label=place?: "نام شهر دریافت نشد"
   coords.setText(xy);city.text="$label — موقعیت دریافت شد"
   prefs.edit().putString("coords",xy).putString("city",label).apply()
   status.text="موقعیت $label شناسایی شد."
@@ -172,11 +173,11 @@ class MainActivity : Activity() {
    canvas.drawRoundRect(RectF(0f,0f,split-3,h),dp(12).toFloat(),dp(12).toFloat(),p)
    p.shader=android.graphics.LinearGradient(split,0f,split,h,Color.rgb(42,39,76),Color.rgb(117,64,105),android.graphics.Shader.TileMode.CLAMP)
    canvas.drawRoundRect(RectF(split+3,0f,w,h),dp(12).toFloat(),dp(12).toFloat(),p);p.shader=null
-   p.color=Color.rgb(255,211,125);canvas.drawCircle(split/2,h*.48f,dp(19).toFloat(),p)
-   p.color=Color.rgb(255,177,113);canvas.drawCircle(split+(w-split)/2,h*.48f,dp(19).toFloat(),p)
+   p.color=Color.rgb(255,211,125);canvas.drawCircle(split+(w-split)/2,h*.48f,dp(19).toFloat(),p)
+   p.color=Color.rgb(255,177,113);canvas.drawCircle(split/2,h*.48f,dp(19).toFloat(),p)
    p.color=Color.rgb(45,34,57);val a=android.graphics.Path().apply{moveTo(0f,h*.78f);lineTo(split*.35f,h*.63f);lineTo(split*.65f,h*.77f);lineTo(split,h*.67f);lineTo(split,h);lineTo(0f,h);close()};canvas.drawPath(a,p)
    val b=android.graphics.Path().apply{moveTo(split,h*.72f);lineTo(split+(w-split)*.35f,h*.61f);lineTo(split+(w-split)*.7f,h*.78f);lineTo(w,h*.66f);lineTo(w,h);lineTo(split,h);close()};canvas.drawPath(b,p)
-   p.color=Color.WHITE;p.textSize=dp(10).toFloat();canvas.drawText("طلوع",dp(12).toFloat(),h-dp(9),p);canvas.drawText("غروب",split+dp(12).toFloat(),h-dp(9),p)
+   p.color=Color.WHITE;p.textSize=dp(10).toFloat();canvas.drawText("غروب",dp(12).toFloat(),h-dp(9),p);canvas.drawText("طلوع",split+dp(12).toFloat(),h-dp(9),p)
   }
  }
  private inner class SolarTimeline(ctx:android.content.Context,private val rise:Long,private val set:Long):View(ctx){
