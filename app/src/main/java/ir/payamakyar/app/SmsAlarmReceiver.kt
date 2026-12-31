@@ -16,9 +16,13 @@ class SmsAlarmReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("automatic", false)) return
         val kind = intent.getStringExtra("kind") ?: return
+        val controlMode = prefs.getString("controlMode", "auto") ?: "auto"
+        val slotMatch = Regex("slot_(on|off)_([1-4])").matchEntire(kind)
+        if (slotMatch != null && controlMode != "scheduled") return
+        if (slotMatch == null && controlMode == "scheduled") return
         val phone = prefs.getString("phone", "") ?: return
         if (phone.isBlank() || ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return
-        val turnOn = kind == "sunset" || kind == "on_custom"
+        val turnOn = kind == "sunset" || kind == "on_custom" || slotMatch?.groupValues?.get(1) == "on"
         for (relay in 1..4) {
             val key = (if (turnOn) "on" else "off") + relay
             val body = prefs.getString("cmd_$key", "") ?: ""
@@ -35,7 +39,10 @@ class SmsAlarmReceiver : BroadcastReceiver() {
             val lon = xy.getOrNull(1)?.trim()?.toDoubleOrNull() ?: return
             Sunset.next(lat, lon)
         } else {
-            val scheduledTime = if (kind == "on_custom") prefs.getString("onClock", "18:00") ?: "18:00" else prefs.getString("clock", "23:30") ?: "23:30"
+            val scheduledTime = if (slotMatch != null) {
+                val slot = slotMatch.groupValues[2]
+                prefs.getString("slot_" + slot + "_" + slotMatch.groupValues[1], "18:00") ?: "18:00"
+            } else if (kind == "on_custom") prefs.getString("onClock", "18:00") ?: "18:00" else prefs.getString("clock", "23:30") ?: "23:30"
             val parts = scheduledTime.split(":")
             if (parts.size != 2) return
             Calendar.getInstance().apply {
@@ -45,7 +52,7 @@ class SmsAlarmReceiver : BroadcastReceiver() {
                 add(Calendar.DAY_OF_YEAR, 1)
             }.timeInMillis
         }
-        val id = if (turnOn) 1 else 2
+        val id = if (slotMatch != null) (if (turnOn) 100 else 200) + slotMatch.groupValues[2].toInt() else if (turnOn) 1 else 2
         val pending = PendingIntent.getBroadcast(context, id,
             Intent(context, SmsAlarmReceiver::class.java).putExtra("kind", kind),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
