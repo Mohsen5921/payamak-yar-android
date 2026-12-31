@@ -147,9 +147,6 @@ class MainActivity : Activity() {
         setContentView(page)
 
         phone.setText(prefs.getString("phone", ""))
-        sunset.setText(prefs.getString("sunset", "سلام، وقت غروب بخیر"))
-        custom.setText(prefs.getString("custom", "سلام، این پیام یادآوری شماست."))
-        manualText.setText(prefs.getString("manual", "سلام"))
         clock.setText(prefs.getString("clock", "21:00"))
         coords.setText(prefs.getString("coords", ""))
         val savedCity = prefs.getString("city", null)
