@@ -176,11 +176,7 @@ class MainActivity : Activity() {
   m.addView(caption("شماره سیم‌کارت ماژول"));phone=field("شماره سیم‌کارت");phone.setText(prefs.getString("phone",""));m.addView(phone)
   m.addView(caption("ساعت خاموشی خودکار"));clock=field("مثلاً 23:00");clock.setText(prefs.getString("clock","21:00"));m.addView(clock)
   body.addView(m,lp(bottom=10))
-  val l=card();l.addView(txt("موقعیت مکانی",gold,17,true))
-  city=txt(prefs.getString("city","مختصات منطقه را وارد کن")?: "",muted,13);l.addView(city)
-  coords=field("عرض،طول؛ مثال 35.70,51.40");coords.setText(prefs.getString("coords",""));l.addView(coords)
-  l.addView(btn("تشخیص موقعیت با GPS گوشی",purple,false){gps()},lp(top=7))
-  body.addView(l,lp(bottom=10))
+  // Location selection is intentionally kept on the home screen only.
   val cmds=card();cmds.addView(txt("فرمان‌های پیامکی چهار رله",gold,17,true));cmds.addView(note("فرمان‌ها باید مطابق دفترچه ماژول واقعی باشند."))
   for(n in 1..4){
    cmds.addView(caption("رله $n — فرمان روشن"));val on=field("متن پیامک روشن کردن رله $n");on.tag="on$n";on.setText(prefs.getString("cmd_on$n",""));cmds.addView(on)
