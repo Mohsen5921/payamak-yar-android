@@ -122,7 +122,7 @@ class MainActivity : Activity() {
   }
   val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
   top.addView(txt("داشبورد ساختمان",Color.rgb(213,195,231),12,true),LinearLayout.LayoutParams(0,-2,1f))
-  top.addView(txt("●  ONLINE",gold,10,true).apply{background=round(Color.rgb(57,48,47),20,gold);setPadding(dp(10),dp(5),dp(10),dp(5))})
+  top.addView(txt("سنتر یار",gold,10,true).apply{background=round(Color.rgb(57,48,47),20,gold);setPadding(dp(10),dp(5),dp(10),dp(5))})
   hero.addView(top)
   hero.addView(txt("همه‌چیز تحت کنترل توست",white,23,true),lp(top=12))
   hero.addView(txt("مدیریت هوشمند روشنایی و تجهیزات ساختمان",Color.rgb(202,190,215),12),lp(top=2))
@@ -156,8 +156,8 @@ class MainActivity : Activity() {
   val modeTitle=when(controlMode){"manual"->"کنترل دستی";"scheduled"->"زمان‌بندی دلخواه";else->"کنترل خودکار"}
   val modeDesc=when(controlMode){"manual"->"رله‌ها را به‌صورت جداگانه روشن یا خاموش کن.";"scheduled"->"برنامه‌های زمانی ذخیره‌شده اجرا می‌شوند.";else->"روشنایی طبق غروب آفتاب و ساعت انتخابی مدیریت می‌شود."}
   val statusRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-  statusRow.addView(txt("وضعیت سیستم",muted,12,true),LinearLayout.LayoutParams(0,-2,1f))
-  statusRow.addView(txt("●  فعال",gold,11,true))
+  statusRow.addView(txt("حالت انتخابی",muted,12,true),LinearLayout.LayoutParams(0,-2,1f))
+  statusRow.addView(txt("●  ذخیره‌شده",gold,11,true))
   control.addView(statusRow)
   control.addView(txt(modeTitle,white,20,true),lp(top=8))
   control.addView(note(modeDesc),lp(top=2,bottom=12))
