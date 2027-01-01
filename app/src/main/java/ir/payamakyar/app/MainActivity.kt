@@ -113,82 +113,121 @@ class MainActivity : Activity() {
  private fun home(){
   val controlMode=prefs.getString("controlMode",if(automatic)"auto" else "manual")?:"auto"
   val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت تنظیم نشده"
-  val hero=LinearLayout(this).apply{
-   orientation=LinearLayout.VERTICAL
-   setPadding(dp(20),dp(20),dp(20),dp(18))
-   background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(76,28,105),Color.rgb(31,17,43),Color.rgb(10,9,15))).apply{cornerRadius=dp(24).toFloat();setStroke(dp(1),Color.rgb(171,92,205))}
+
+  // Brand header
+  val brand=LinearLayout(this).apply{
+   orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL
+   setPadding(dp(16),dp(13),dp(16),dp(13))
+   background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(48,20,62),Color.rgb(17,13,22))).apply{cornerRadius=dp(22).toFloat();setStroke(dp(1),Color.rgb(153,91,181))}
   }
-  val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-  top.addView(txt("داشبورد ساختمان",Color.rgb(213,195,231),12,true),LinearLayout.LayoutParams(0,-2,1f))
-  top.addView(txt("سنتر یار",gold,10,true).apply{background=round(Color.rgb(57,48,47),20,gold);setPadding(dp(10),dp(5),dp(10),dp(5))})
-  hero.addView(top)
-  hero.addView(txt("همه‌چیز تحت کنترل توست",white,23,true),lp(top=12))
-  hero.addView(txt("مدیریت هوشمند روشنایی و تجهیزات ساختمان",Color.rgb(202,190,215),12),lp(top=2))
+  val logo=txt("⌂",gold,34,true).apply{gravity=android.view.Gravity.CENTER;background=round(Color.rgb(37,23,48),12,gold)}
+  brand.addView(logo,LinearLayout.LayoutParams(dp(54),dp(54)))
+  val brandText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+  brandText.addView(txt("سنتر یار",gold,24,true))
+  brandText.addView(txt("خانه و ساختمان هوشمند",muted,12))
+  brand.addView(brandText,LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(12)})
+  brand.addView(txt("✦",gold,27,true))
+  body.addView(brand,lp(bottom=13))
+
+  // Main dashboard hero
+  val hero=LinearLayout(this).apply{
+   orientation=LinearLayout.VERTICAL;setPadding(dp(17),dp(17),dp(17),dp(17))
+   background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(65,24,83),Color.rgb(27,16,37),Color.rgb(13,11,18))).apply{cornerRadius=dp(23).toFloat();setStroke(dp(1),Color.rgb(158,91,185))}
+  }
+  val heroTop=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+  heroTop.addView(txt("داشبورد ساختمان",Color.rgb(225,205,235),12,true),LinearLayout.LayoutParams(0,-2,1f))
+  heroTop.addView(txt("سنتر یار",gold,11,true).apply{background=round(Color.rgb(55,39,47),18,gold);setPadding(dp(10),dp(4),dp(10),dp(4))})
+  hero.addView(heroTop)
+  hero.addView(txt("خانه هوشمند،",white,23,true),lp(top=12))
+  hero.addView(txt("همیشه در کنترل شما",gold,23,true))
+  hero.addView(note("روشنایی، رله‌ها و تجهیزات ساختمان را یکجا مدیریت کن."),lp(top=3))
+  val security=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(11),dp(9),dp(11),dp(9));background=round(Color.rgb(28,24,34),14,Color.rgb(119,87,137))}
+  security.addView(txt("◆",gold,23,true),LinearLayout.LayoutParams(dp(36),-2))
+  val secText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+  secText.addView(txt("وضعیت ساختمان",muted,10))
+  secText.addView(txt("سامانه آماده کنترل است",white,13,true))
+  security.addView(secText,LinearLayout.LayoutParams(0,-2,1f))
+  security.addView(txt("● آنلاین",Color.rgb(116,224,112),11,true))
+  hero.addView(security,lp(top=13))
   val heroBottom=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
   val locationText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
   locationText.addView(txt("موقعیت فعلی",muted,10))
   locationText.addView(txt(place,white,13,true))
   heroBottom.addView(locationText,LinearLayout.LayoutParams(0,-2,1f))
-  heroBottom.addView(btn("تجهیزات  ←",purple,true){show("devices")},LinearLayout.LayoutParams(-2,dp(42)))
-  hero.addView(heroBottom,lp(top=16))
-  body.addView(hero,lp(bottom=16))
+  heroBottom.addView(btn("تجهیزات  ←",purple,true){show("devices")},LinearLayout.LayoutParams(-2,dp(43)))
+  hero.addView(heroBottom,lp(top=12))
+  body.addView(hero,lp(bottom=13))
 
   body.addView(section("دسترسی سریع","بخش موردنظرت را انتخاب کن"))
-  val grid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-  val row1=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-  row1.addView(featureTile("☼","روشنایی","کنترل چراغ‌ها و رله‌ها"){prefs.edit().putString("controlMode","manual").apply();show("home")},LinearLayout.LayoutParams(0,-2,1f))
-  row1.addView(featureTile("◉","ریموت هوشمند","مدیریت ریموت‌ها"){show("remote")},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(9)})
-  val row2=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-  row2.addView(featureTile("▣","کلید و پریز","تجهیزات متصل ساختمان"){show("devices")},LinearLayout.LayoutParams(0,-2,1f))
-  row2.addView(featureTile("⌂","ساختمان‌ها","فضاها و واحدها"){show("devices")},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(9)})
-  grid.addView(row1)
-  grid.addView(row2,lp(top=9))
-  body.addView(grid,lp(bottom=17))
-
-  body.addView(section("مرکز کنترل روشنایی","حالت دلخواهت را برای مدیریت چراغ‌ها انتخاب کن"))
-  val control=LinearLayout(this).apply{
-   orientation=LinearLayout.VERTICAL
-   setPadding(dp(15),dp(15),dp(15),dp(15))
-   background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(35,22,47),Color.rgb(15,12,20))).apply{cornerRadius=dp(21).toFloat();setStroke(dp(1),Color.rgb(116,70,139))}
+  val tiles=listOf(
+   Triple("☼","روشنایی","کنترل چراغ‌ها و رله‌ها"),
+   Triple("◉","ریموت هوشمند","مدیریت ریموت‌ها"),
+   Triple("⌂","ساختمان‌ها","فضاها و واحدها"),
+   Triple("▣","کلید و پریز","تجهیزات متصل ساختمان")
+  )
+  for(i in tiles.indices step 2){
+   val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+   for(j in i..minOf(i+1,tiles.lastIndex)){
+    val item=tiles[j]
+    val tile=featureTile(item.first,item.second,item.third){
+     when(item.second){
+      "روشنایی"->{prefs.edit().putString("controlMode","manual").apply();show("home")}
+      "ریموت هوشمند"->show("remote")
+      else->show("devices")
+     }
+    }
+    row.addView(tile,LinearLayout.LayoutParams(0,dp(136),1f).apply{if(j>i)marginStart=dp(9)})
+   }
+   body.addView(row,lp(bottom=9))
   }
+
+  // Live relay snapshot
+  val relayCard=card()
+  val relayHeader=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+  relayHeader.addView(txt("وضعیت آخرین دستگاه‌ها",gold,17,true),LinearLayout.LayoutParams(0,-2,1f))
+  relayHeader.addView(txt("مشاهده همه  ›",purple,11,true).apply{setOnClickListener{show("devices")}})
+  relayCard.addView(relayHeader)
+  val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
+  for(n in 1..minOf(relayCount,3)){
+   val item=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(8),dp(10),dp(8));background=round(Color.rgb(26,21,32),12,Color.rgb(76,53,91))}
+   item.addView(txt("☼",if(prefs.getBoolean("relay_state_$n",false))gold else purple,22,true),LinearLayout.LayoutParams(dp(38),-2))
+   val labels=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+   labels.addView(txt(relayName(n),white,13,true))
+   labels.addView(txt(if(prefs.getBoolean("relay_state_$n",false))"روشن" else "آماده کنترل",muted,10))
+   item.addView(labels,LinearLayout.LayoutParams(0,-2,1f))
+   item.addView(btn("کنترل",purple,false){show("home");prefs.edit().putString("controlMode","manual").apply()},LinearLayout.LayoutParams(dp(75),dp(37)))
+   relayCard.addView(item,lp(top=7))
+  }
+  body.addView(relayCard,lp(top=7,bottom=12))
+
+  val control=card()
+  control.addView(txt("حالت کنترل ساختمان",gold,18,true))
   val modeTitle=when(controlMode){"manual"->"کنترل دستی";"scheduled"->"زمان‌بندی دلخواه";else->"کنترل خودکار"}
-  val modeDesc=when(controlMode){"manual"->"رله‌ها را به‌صورت جداگانه روشن یا خاموش کن.";"scheduled"->"برنامه‌های زمانی ذخیره‌شده اجرا می‌شوند.";else->"روشنایی طبق غروب آفتاب و ساعت انتخابی مدیریت می‌شود."}
-  val statusRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-  statusRow.addView(txt("حالت انتخابی",muted,12,true),LinearLayout.LayoutParams(0,-2,1f))
-  statusRow.addView(txt("●  ذخیره‌شده",gold,11,true))
-  control.addView(statusRow)
-  control.addView(txt(modeTitle,white,20,true),lp(top=8))
-  control.addView(note(modeDesc),lp(top=2,bottom=12))
+  control.addView(txt(modeTitle,white,16,true),lp(top=5))
+  control.addView(note("روش مدیریت روشنایی و رله‌ها را انتخاب کن."),lp(top=2,bottom=9))
   val modes=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(Color.rgb(22,20,30),15);setPadding(dp(4),dp(4),dp(4),dp(4))}
-  modes.addView(mode("اتوماتیک",true),LinearLayout.LayoutParams(0,dp(46),1f))
-  modes.addView(mode("دستی",false),LinearLayout.LayoutParams(0,dp(46),1f))
-  modes.addView(customMode(),LinearLayout.LayoutParams(0,dp(46),1f))
+  modes.addView(mode("اتوماتیک",true),LinearLayout.LayoutParams(0,dp(44),1f))
+  modes.addView(mode("دستی",false),LinearLayout.LayoutParams(0,dp(44),1f))
+  modes.addView(customMode(),LinearLayout.LayoutParams(0,dp(44),1f))
   control.addView(modes)
   body.addView(control,lp(bottom=10))
 
-  if(controlMode=="auto") homeScheduleCard()
-  if(controlMode=="scheduled") customScheduleCard()
+  if(controlMode=="auto")homeScheduleCard()
+  if(controlMode=="scheduled")customScheduleCard()
   if(controlMode=="manual"){
    val relays=card()
-   val relayHeader=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-   relayHeader.addView(txt("کنترل رله‌ها",gold,18,true),LinearLayout.LayoutParams(0,-2,1f))
-   relayHeader.addView(txt(prefs.getInt("relayCount",4).toString()+" خروجی",muted,11,true))
-   relays.addView(relayHeader)
-   relays.addView(note("هر خروجی را مستقل کنترل کن."),lp(top=2,bottom=8))
-   val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
+   val relayHeader2=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+   relayHeader2.addView(txt("کنترل رله‌ها",gold,18,true),LinearLayout.LayoutParams(0,-2,1f))
+   relayHeader2.addView(txt("$relayCount خروجی",muted,11,true))
+   relays.addView(relayHeader2)
+   relays.addView(note("هر خروجی را مستقل روشن یا خاموش کن."),lp(top=2,bottom=8))
    val relayGrid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
    for(i in 1..relayCount step 2){
     val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
     for(n in i..minOf(i+1,relayCount)){
      val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(11),dp(10),dp(11));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(45,28,55),Color.rgb(17,14,22))).apply{cornerRadius=dp(17).toFloat();setStroke(dp(1),Color.rgb(125,75,151))}}
-     val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-     head.addView(txt("▤",gold,23,true),LinearLayout.LayoutParams(dp(35),-2))
-     head.addView(txt(relayName(n),white,14,true))
-     tile.addView(head)
-     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-     actions.addView(btn("روشن",gold,true){sendRelay(n,true)},LinearLayout.LayoutParams(0,dp(39),1f))
-     actions.addView(btn("خاموش",purple,false){sendRelay(n,false)},LinearLayout.LayoutParams(0,dp(39),1f).apply{marginStart=dp(5)})
-     tile.addView(actions,lp(top=8))
+     tile.addView(txt("▤  "+relayName(n),gold,14,true))
+     tile.addView(btn("کنترل رله",purple,true){sendRelay(n,true)},lp(top=7))
      row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{if(n==i+1)marginStart=dp(8)})
     }
     relayGrid.addView(row,lp(bottom=8))
@@ -196,7 +235,6 @@ class MainActivity : Activity() {
    relays.addView(relayGrid)
    body.addView(relays,lp(bottom=12))
   }
-
   body.addView(section("خورشید و زمان","اطلاعات طلوع و غروب بر اساس موقعیت ثبت‌شده"))
   solarCard()
  }
