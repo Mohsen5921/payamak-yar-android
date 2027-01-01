@@ -71,17 +71,16 @@ class MainActivity : Activity() {
   status=txt("آماده به کار",gold,12).apply{gravity=android.view.Gravity.CENTER}
   root.addView(status,lp(top=7,bottom=8))
   val nav=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(Color.rgb(18,14,25),18,Color.rgb(92,59,111));setPadding(dp(5),dp(5),dp(5),dp(5))}
-  nav.addView(nav("خانه","home"),LinearLayout.LayoutParams(0,dp(52),1f))
-  nav.addView(nav("تجهیزات","devices"),LinearLayout.LayoutParams(0,dp(46),1f))
-  nav.addView(nav("ریموت","remote"),LinearLayout.LayoutParams(0,dp(46),1f))
-  nav.addView(nav("تنظیمات","settings"),LinearLayout.LayoutParams(0,dp(46),1f))
-  nav.addView(nav("گزارش","reports"),LinearLayout.LayoutParams(0,dp(46),1f))
+  nav.addView(nav("⌂\nخانه","home"),LinearLayout.LayoutParams(0,dp(54),1f))
+  nav.addView(nav("▦\nتجهیزات","devices"),LinearLayout.LayoutParams(0,dp(54),1f))
+  nav.addView(nav("★\nسناریوها","scenarios"),LinearLayout.LayoutParams(0,dp(54),1f))
+  nav.addView(nav("♙\nحساب","account"),LinearLayout.LayoutParams(0,dp(54),1f))
   root.addView(nav);setContentView(root);show("home")
   if(ContextCompat.checkSelfPermission(this,Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED)
    ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.SEND_SMS),11)
  }
- private fun show(p:String){page=p;updateNav();body.removeAllViews();when(p){"home"->home();"devices"->devicesPage();"remote"->remotePage();"settings"->settings();else->reports()}}
- private fun updateNav(){navButtons.forEach{(key,button)->val active=key==page;button.setTextColor(if(active)gold else muted);button.background=if(active)GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(103,28,158),Color.rgb(48,17,72))).apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),gold)} else round(Color.TRANSPARENT,13)}}
+ private fun show(p:String){page=p;updateNav();body.removeAllViews();when(p){"home"->home();"devices"->devicesPage();"remote"->remotePage();"scenarios"->scenariosPage();"account"->accountPage();"settings"->settings();"reports"->reports();else->home()}}
+ private fun updateNav(){navButtons.forEach{(key,button)->val active=when(key){"account"->page=="account"||page=="settings"||page=="reports";else->key==page};button.setTextColor(if(active)gold else muted);button.background=if(active)GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(103,28,158),Color.rgb(48,17,72))).apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),gold)} else round(Color.TRANSPARENT,13)}}
  private fun featureTile(symbol:String,title:String,detail:String,action:()->Unit):LinearLayout {
   val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER;setPadding(dp(12),dp(17),dp(12),dp(17));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(45,28,55),Color.rgb(18,15,23))).apply{cornerRadius=dp(19).toFloat();setStroke(dp(1),Color.rgb(113,69,133))};isClickable=true;isFocusable=true;setOnClickListener{action()};elevation=dp(2).toFloat()}
   tile.addView(txt(symbol,purple,29,true).apply{gravity=android.view.Gravity.CENTER})
@@ -90,17 +89,16 @@ class MainActivity : Activity() {
   return tile
  }
  private fun devicesPage(){
-  body.addView(section("تجهیزات هوشمند","همه بخش‌های ساختمان از یک صفحه"))
-  val c=card()
-  c.addView(txt("روشنایی و رله‌ها",gold,18,true))
-  c.addView(note("کنترل فعلی پیامکی در بخش خانه و حالت دستی در دسترس است."))
-  c.addView(btn("رفتن به کنترل روشنایی",purple,true){prefs.edit().putString("controlMode","manual").apply();show("home")},lp(top=8))
-  body.addView(c,lp(bottom=9))
-  val items=listOf(Triple("◉","ریموت‌های هوشمند","آماده توسعه برای مدل‌های مختلف ریموت"),Triple("▣","کلیدهای هوشمند","افزودن کنترل کلیدهای متصل"),Triple("●","پریزهای هوشمند","مدیریت پریز و مصرف‌کننده‌ها"),Triple("⌂","ساختمان و فضاها","اتاق‌ها، واحدها و محل نصب تجهیزات"))
-  items.forEach{(symbol,title,desc)->
-   val tile=featureTile(symbol,title,desc){Toast.makeText(this,"این بخش در نسخه‌های بعدی فعال می‌شود.",Toast.LENGTH_SHORT).show()}
-   body.addView(tile,lp(bottom=8))
+  body.addView(section("تجهیزات هوشمند","تمام تجهیزات ساختمان در یک نگاه"))
+  val grid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+  val items=listOf(Triple("◉","ریموت‌ها","مدیریت ریموت‌ها"),Triple("☼","روشنایی","کنترل چراغ‌ها و رله‌ها"),Triple("▣","کلیدها","کلیدهای هوشمند"),Triple("◉","پریزها","پریزهای هوشمند"),Triple("▤","سناریوها","برنامه‌های هوشمند"),Triple("⌂","ساختمان‌ها","فضاها و واحدها"))
+  for(i in items.indices step 2){
+   val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+   val a=items[i];row.addView(featureTile(a.first,a.second,a.third){when(a.second){"ریموت‌ها"->show("remote");"روشنایی"->{prefs.edit().putString("controlMode","manual").apply();show("home")};"سناریوها"->show("scenarios");else->Toast.makeText(this,"این بخش در نسخه‌های بعدی فعال می‌شود.",Toast.LENGTH_SHORT).show()}},LinearLayout.LayoutParams(0,dp(142),1f))
+   if(i+1<items.size){val b=items[i+1];row.addView(featureTile(b.first,b.second,b.third){when(b.second){"ریموت‌ها"->show("remote");"روشنایی"->{prefs.edit().putString("controlMode","manual").apply();show("home")};"سناریوها"->show("scenarios");else->Toast.makeText(this,"این بخش در نسخه‌های بعدی فعال می‌شود.",Toast.LENGTH_SHORT).show()}},LinearLayout.LayoutParams(0,dp(142),1f).apply{marginStart=dp(9)})}
+   grid.addView(row,lp(bottom=9))
   }
+  val c=card();c.addView(txt("مرکز کنترل رله‌ها",gold,18,true));c.addView(note("برای کنترل دستی خروجی‌ها وارد صفحه خانه شو."),lp(top=3));c.addView(btn("رفتن به کنترل رله‌ها",purple,true){prefs.edit().putString("controlMode","manual").apply();show("home")},lp(top=8));body.addView(grid);body.addView(c,lp(top=5,bottom=12))
  }
  private fun remotePage(){
   body.addView(section("فیلد ریموت","بخش اختصاصی مدیریت ریموت‌های هوشمند"))
@@ -258,6 +256,36 @@ class MainActivity : Activity() {
  }
  private fun duration(ms:Long):String{val mins=(ms/60000).coerceAtLeast(0);return "${mins/60} ساعت و ${mins%60} دقیقه"}
 
+ private fun scenariosPage(){
+  body.addView(section("سناریوهای هوشمند","برنامه‌های روشنایی و زمان‌بندی ساختمان"))
+  val c=card()
+  c.addView(txt("زمان‌بندی‌های من",gold,19,true))
+  val count=prefs.getInt("scheduleCount",4).coerceIn(1,20)
+  var enabled=0
+  for(i in 1..count)if(prefs.getBoolean("slot_"+i+"_enabled",false))enabled++
+  c.addView(txt("$enabled برنامه فعال",white,16,true),lp(top=7))
+  c.addView(note("برنامه‌های زمانی را مدیریت کن یا حالت خودکار را فعال کن."),lp(top=3))
+  c.addView(btn("مدیریت زمان‌بندی‌ها",purple,true){prefs.edit().putString("controlMode","scheduled").apply();show("home")},lp(top=12))
+  body.addView(c,lp(bottom=10))
+  val auto=card();auto.addView(txt("کنترل خودکار",gold,18,true))
+  auto.addView(note("روشنایی بر اساس تنظیمات خودکار و زمان‌های ثبت‌شده مدیریت می‌شود."))
+  auto.addView(btn("فعال‌سازی حالت خودکار",gold,true){automatic=true;prefs.edit().putBoolean("automatic",true).putString("controlMode","auto").apply();show("home");status.text="حالت خودکار فعال شد."},lp(top=10))
+  body.addView(auto)
+ }
+ private fun accountPage(){
+  body.addView(section("حساب و مدیریت","تنظیمات و ابزارهای مدیریت سنتر یار"))
+  val options=listOf(Triple("⚙","تنظیمات","مدیریت ماژول، رله‌ها و موقعیت"),Triple("▤","گزارش‌ها","مشاهده سوابق و فرمان‌ها"),Triple("◉","مدیریت ریموت","ریموت‌های هوشمند"),Triple("⌑","قفل برنامه","امنیت ورود به برنامه"))
+  options.forEach{(icon,title,desc)->
+   val c=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(15),dp(13),dp(15),dp(13));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(36,23,46),Color.rgb(16,13,20))).apply{cornerRadius=dp(17).toFloat();setStroke(dp(1),Color.rgb(100,65,120))};isClickable=true;isFocusable=true}
+   c.addView(txt(icon,gold,25,true),LinearLayout.LayoutParams(dp(42),-2))
+   val labels=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+   labels.addView(txt(title,white,15,true));labels.addView(txt(desc,muted,11))
+   c.addView(labels,LinearLayout.LayoutParams(0,-2,1f))
+   c.addView(txt("‹",purple,24,true))
+   c.setOnClickListener{when(title){"تنظیمات"->show("settings");"گزارش‌ها"->show("reports");"مدیریت ریموت"->show("remote");else->{show("settings");Toast.makeText(this,"قفل برنامه در تنظیمات قرار دارد.",Toast.LENGTH_SHORT).show()}}}
+   body.addView(c,lp(bottom=9))
+  }
+ }
  private fun settings(){
   body.addView(section("تنظیمات","مدیریت ماژول، موقعیت و دسترسی برنامه"))
   val m=card();m.addView(txt("اتصال به ماژول",gold,17,true))
