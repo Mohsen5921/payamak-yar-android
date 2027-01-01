@@ -3,7 +3,7 @@ package ir.centeryar.preview
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,7 +38,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -115,19 +116,13 @@ private fun CenterYarHome() {
             HeroBuilding()
             Spacer(Modifier.height(12.dp))
 
-            // Only the three primary controls requested for the home screen.
-            val shortcuts = listOf(
-                Triple(Icons.Filled.Lightbulb, "روشنایی", false),
-                Triple(Icons.Filled.Power, "پریزها", false),
-                Triple(Icons.Filled.SettingsRemote, "کنترل ریموت", true)
-            )
+            // Exactly three home controls, in the same two-column card style as the reference.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                shortcuts.forEach { item ->
-                    ShortcutCard(item.first, item.second, item.third, Modifier.weight(1f)) {
-                        selected = item.second
-                    }
-                }
+                ShortcutCard(Icons.Filled.SettingsRemote, "کنترل ریموت", true, Modifier.weight(1f)) { selected = "کنترل ریموت" }
+                ShortcutCard(Icons.Filled.Lightbulb, "روشنایی", false, Modifier.weight(1f)) { selected = "روشنایی" }
             }
+            Spacer(Modifier.height(10.dp))
+            ShortcutCard(Icons.Filled.Power, "پریزها", false, Modifier.fillMaxWidth()) { selected = "پریزها" }
             Spacer(Modifier.height(12.dp))
 
             Row(
@@ -200,66 +195,14 @@ private fun CenterYarHome() {
 private fun HeroBuilding() {
     Box(
         Modifier.fillMaxWidth().height(238.dp).clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF100C1B), Color(0xFF382044), Color(0xFF100B13))))
             .border(1.dp, Color(0xFF79508C), RoundedCornerShape(24.dp))
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            // Twilight sky and subtle stars.
-            val stars = listOf(
-                Offset(.10f * size.width, .16f * size.height), Offset(.22f * size.width, .25f * size.height),
-                Offset(.76f * size.width, .12f * size.height), Offset(.88f * size.width, .23f * size.height),
-                Offset(.63f * size.width, .30f * size.height), Offset(.36f * size.width, .10f * size.height)
-            )
-            stars.forEach { drawCircle(Gold.copy(alpha = .65f), radius = 1.8.dp.toPx(), center = it) }
-            // Distant tree silhouettes.
-            val tree = Color(0xFF0A0A10)
-            for (i in 0..7) {
-                val x = i * size.width / 7f
-                val h = size.height * (.20f + (i % 3) * .035f)
-                drawLine(tree, Offset(x, size.height), Offset(x, size.height - h), 5.dp.toPx())
-                drawLine(tree, Offset(x, size.height - h * .65f), Offset(x - 19.dp.toPx(), size.height - h * .9f), 4.dp.toPx())
-                drawLine(tree, Offset(x, size.height - h * .65f), Offset(x + 18.dp.toPx(), size.height - h), 4.dp.toPx())
-            }
-            // Modern two-storey house silhouette.
-            val left = size.width * .20f
-            val right = size.width * .82f
-            val top = size.height * .43f
-            val base = size.height * .91f
-            val house = Path().apply {
-                moveTo(left, base); lineTo(left, top + 20.dp.toPx())
-                lineTo(size.width * .49f, top - 35.dp.toPx())
-                lineTo(right, top + 20.dp.toPx()); lineTo(right, base); close()
-            }
-            drawPath(house, Color(0xFF17131A))
-            drawPath(house, Gold.copy(alpha = .8f), style = Stroke(2.dp.toPx()))
-            drawRect(Color(0xFF5C3C31), Offset(left + 12.dp.toPx(), top + 22.dp.toPx()), Size(right - left - 24.dp.toPx(), base - top - 22.dp.toPx()))
-            for (row in 0..1) for (col in 0..3) {
-                val wx = left + 24.dp.toPx() + col * (right - left - 54.dp.toPx()) / 4f
-                val wy = top + 34.dp.toPx() + row * 52.dp.toPx()
-                drawRect(Color(0xFFFFC96B).copy(alpha = .85f), Offset(wx, wy), Size(25.dp.toPx(), 38.dp.toPx()))
-                drawRect(Color(0xFF241622), Offset(wx + 3.dp.toPx(), wy + 3.dp.toPx()), Size(19.dp.toPx(), 32.dp.toPx()))
-            }
-            drawLine(Gold.copy(alpha = .8f), Offset(left - 8.dp.toPx(), base), Offset(right + 8.dp.toPx(), base), 2.dp.toPx())
-        }
-        Column(
-            Modifier.align(Alignment.TopCenter).padding(top = 15.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("✦", color = Gold, fontSize = 28.sp)
-            Text("خانه هوشمند شما", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        }
-        Row(
-            Modifier.align(Alignment.BottomStart).padding(10.dp)
-                .clip(RoundedCornerShape(17.dp))
-                .background(Color(0xE91A1420))
-                .border(1.dp, Gold.copy(alpha = .75f), RoundedCornerShape(17.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Filled.Shield, null, tint = Color(0xFF54E45D), modifier = Modifier.size(35.dp))
-            Spacer(Modifier.width(7.dp))
-            Text("خانه شما\nدر امنیت است", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp)
-        }
+        Image(
+            painter = painterResource(R.drawable.hero_house),
+            contentDescription = "خانه مدرن و هوشمند در شب",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
     }
 }
 
