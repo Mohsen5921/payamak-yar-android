@@ -115,24 +115,20 @@ private fun CenterYarHome() {
             HeroBuilding()
             Spacer(Modifier.height(12.dp))
 
+            // Only the three primary controls requested for the home screen.
             val shortcuts = listOf(
-                Triple(Icons.Filled.SettingsRemote, "فید ریموت", true),
-                Triple(Icons.Filled.GridView, "کنترل رله‌ها", false),
                 Triple(Icons.Filled.Lightbulb, "روشنایی", false),
-                Triple(Icons.Filled.ToggleOn, "کلید هوشمند", false),
-                Triple(Icons.Filled.Power, "پریز هوشمند", false),
-                Triple(Icons.Filled.CalendarMonth, "زمان‌بندی", false)
+                Triple(Icons.Filled.Power, "پریزها", false),
+                Triple(Icons.Filled.SettingsRemote, "کنترل ریموت", true)
             )
-            shortcuts.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { item ->
-                        ShortcutCard(item.first, item.second, item.third, Modifier.weight(1f)) {
-                            selected = item.second
-                        }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                shortcuts.forEach { item ->
+                    ShortcutCard(item.first, item.second, item.third, Modifier.weight(1f)) {
+                        selected = item.second
                     }
                 }
-                Spacer(Modifier.height(10.dp))
             }
+            Spacer(Modifier.height(12.dp))
 
             Row(
                 Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 7.dp),
