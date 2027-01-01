@@ -114,21 +114,6 @@ class MainActivity : Activity() {
   val controlMode=prefs.getString("controlMode",if(automatic)"auto" else "manual")?:"auto"
   val place=prefs.getString("city","")?.takeIf{it.isNotBlank()}?: "موقعیت تنظیم نشده"
 
-  // Brand header
-  val brand=LinearLayout(this).apply{
-   orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL
-   setPadding(dp(16),dp(13),dp(16),dp(13))
-   background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(48,20,62),Color.rgb(17,13,22))).apply{cornerRadius=dp(22).toFloat();setStroke(dp(1),Color.rgb(153,91,181))}
-  }
-  val logo=txt("⌂",gold,34,true).apply{gravity=android.view.Gravity.CENTER;background=round(Color.rgb(37,23,48),12,gold)}
-  brand.addView(logo,LinearLayout.LayoutParams(dp(54),dp(54)))
-  val brandText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER_VERTICAL}
-  brandText.addView(txt("سنتر یار",gold,24,true))
-  brandText.addView(txt("خانه و ساختمان هوشمند",muted,12))
-  brand.addView(brandText,LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(12)})
-  brand.addView(txt("✦",gold,27,true))
-  body.addView(brand,lp(bottom=13))
-
   // Main dashboard hero
   val hero=LinearLayout(this).apply{
    orientation=LinearLayout.VERTICAL;setPadding(dp(17),dp(17),dp(17),dp(17))
