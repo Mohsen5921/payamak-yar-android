@@ -75,6 +75,7 @@ private fun CenterYarHome() {
     var selected by remember { mutableStateOf("خانه") }
     var notices by remember { mutableIntStateOf(2) }
     var showLatestDeviceSettings by remember { mutableStateOf(false) }
+    var showEquipmentControl by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(Night)) {
         // Header: notification at the right, logo centered, settings at the left.
@@ -109,47 +110,51 @@ private fun CenterYarHome() {
             }
         }
 
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp)
-        ) {
-            HeroBuilding()
-            Spacer(Modifier.height(12.dp))
-
-            // Exactly three home controls, in the same two-column card style as the reference.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ShortcutCard(Icons.Filled.SettingsRemote, "کنترل ریموت", true, Modifier.weight(1f)) { selected = "کنترل ریموت" }
-                ShortcutCard(Icons.Filled.Lightbulb, "روشنایی", false, Modifier.weight(1f)) { selected = "روشنایی" }
-            }
-            Spacer(Modifier.height(10.dp))
-            ShortcutCard(Icons.Filled.Power, "پریزها", false, Modifier.fillMaxWidth()) { selected = "پریزها" }
-            Spacer(Modifier.height(12.dp))
-
-            Row(
-                Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
+        if (showEquipmentControl) {
+            EquipmentControlScreen(onBack = { showEquipmentControl = false })
+        } else {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp)
             ) {
-                Text("وضعیت آخرین دستگاه‌ها", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text("〰", color = Purple, fontSize = 25.sp)
-            }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF29152F), Color(0xFF171219))))
-                    .border(1.dp, Color(0xFF79508C), RoundedCornerShape(18.dp))
-                    .clickable { showLatestDeviceSettings = true }
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Lightbulb, null, tint = Purple, modifier = Modifier.size(33.dp))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("روشنایی سالن", color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("حالت کنترل: خودکار", color = Gold, fontSize = 11.sp)
+                HeroBuilding()
+                Spacer(Modifier.height(12.dp))
+
+                // Exactly three home controls.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ShortcutCard(Icons.Filled.SettingsRemote, "کنترل ریموت", true, Modifier.weight(1f)) { selected = "کنترل ریموت" }
+                    ShortcutCard(Icons.Filled.ToggleOn, "کنترل تجهیزات", false, Modifier.weight(1f)) { showEquipmentControl = true }
                 }
-                Text("تنظیمات  ›", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                ShortcutCard(Icons.Filled.Power, "پریزها", false, Modifier.fillMaxWidth()) { selected = "پریزها" }
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("وضعیت آخرین دستگاه‌ها", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("〰", color = Purple, fontSize = 25.sp)
+                }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF29152F), Color(0xFF171219))))
+                        .border(1.dp, Color(0xFF79508C), RoundedCornerShape(18.dp))
+                        .clickable { showLatestDeviceSettings = true }
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Lightbulb, null, tint = Purple, modifier = Modifier.size(33.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("روشنایی سالن", color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("حالت کنترل: خودکار", color = Gold, fontSize = 11.sp)
+                    }
+                    Text("تنظیمات  ›", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(12.dp))
         }
 
         if (showLatestDeviceSettings) {
@@ -196,6 +201,75 @@ private fun CenterYarHome() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EquipmentControlScreen(onBack: () -> Unit) {
+    var selectedMode by remember { mutableStateOf("دستی") }
+
+    Column(
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Filled.Home, contentDescription = "بازگشت به خانه", tint = Gold)
+            }
+            Text("کنترل تجهیزات", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Text(
+            "دستگاه موردنظر را انتخاب کنید و روش کنترل آن را مشخص کنید.",
+            color = Muted, fontSize = 13.sp
+        )
+        Spacer(Modifier.height(20.dp))
+
+        val modes = listOf(
+            Triple("دستی", Icons.Filled.ToggleOn, "کنترل مستقیم روشن و خاموش"),
+            Triple("اتومات", Icons.Filled.SettingsRemote, "اجرای خودکار بر اساس شرط‌ها"),
+            Triple("زمان‌بندی", Icons.Filled.CalendarMonth, "روشن و خاموش در ساعت مشخص")
+        )
+        modes.forEach { (name, glyph, description) ->
+            val active = selectedMode == name
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        if (active) Brush.horizontalGradient(listOf(Color(0xFF51206C), Color(0xFF211329)))
+                        else Brush.horizontalGradient(listOf(CardTop, CardBottom))
+                    )
+                    .border(
+                        if (active) 1.5.dp else 1.dp,
+                        if (active) Gold else Color(0xFF79508C),
+                        RoundedCornerShape(20.dp)
+                    )
+                    .clickable { selectedMode = name }
+                    .padding(horizontal = 16.dp, vertical = 17.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(glyph, contentDescription = name, tint = if (active) Gold else Purple, modifier = Modifier.size(34.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(3.dp))
+                    Text(description, color = Muted, fontSize = 11.sp)
+                }
+                if (active) {
+                    Icon(Icons.Filled.Shield, contentDescription = "انتخاب شده", tint = Gold, modifier = Modifier.size(22.dp))
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("حالت انتخاب‌شده: $selectedMode", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "این بخش فعلاً نمای آزمایشی رابط کاربری است؛ اجرای واقعی فرمان‌ها پس از اتصال کنترلر دستگاه فعال می‌شود.",
+            color = Muted, fontSize = 11.sp
+        )
     }
 }
 
