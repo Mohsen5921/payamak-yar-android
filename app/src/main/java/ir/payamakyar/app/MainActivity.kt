@@ -57,21 +57,21 @@ class MainActivity : Activity() {
   super.onCreate(savedInstanceState)
   automatic=prefs.getBoolean("automatic",true)
   window.statusBarColor=bg;window.navigationBarColor=bg
-  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(15),dp(12),dp(15),dp(8));setBackgroundColor(bg);layoutDirection=View.LAYOUT_DIRECTION_RTL}
-  val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(14),dp(10),dp(14),dp(10));background=round(panel,18,Color.rgb(91,65,117))}
+  val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(14),dp(16),dp(10));setBackgroundColor(bg);layoutDirection=View.LAYOUT_DIRECTION_RTL}
+  val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(12),dp(16),dp(12));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(42,31,58),Color.rgb(25,23,35))).apply{cornerRadius=dp(22).toFloat();setStroke(dp(1),Color.rgb(91,69,112))}}
   val logo=ImageView(this).apply{setImageResource(R.drawable.avk_logo);scaleType=ImageView.ScaleType.FIT_CENTER}
-  head.addView(logo,LinearLayout.LayoutParams(dp(58),dp(58)))
+  head.addView(logo,LinearLayout.LayoutParams(dp(54),dp(54)))
   val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),0,0,0)}
-  brand.addView(txt("سنتر یار",gold,24,true));brand.addView(txt("خانه و ساختمان هوشمند",muted,12))
+  brand.addView(txt("سنتر یار",gold,23,true));brand.addView(txt("خانه و ساختمان هوشمند",muted,11))
   head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
-  head.addView(txt("✦",purple,25,true))
-  root.addView(head,lp(bottom=10))
+  head.addView(txt("✦",gold,23,true))
+  root.addView(head,lp(bottom=14))
   body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
   root.addView(ScrollView(this).apply{isFillViewport=true;addView(body)},LinearLayout.LayoutParams(-1,0,1f))
   status=txt("آماده به کار",gold,12).apply{gravity=android.view.Gravity.CENTER}
-  root.addView(status,lp(top=5,bottom=5))
-  val nav=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(panel,14);setPadding(dp(3),dp(3),dp(3),dp(3))}
-  nav.addView(nav("خانه","home"),LinearLayout.LayoutParams(0,dp(46),1f))
+  root.addView(status,lp(top=7,bottom=8))
+  val nav=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;background=round(Color.rgb(29,26,39),18,Color.rgb(68,56,82));setPadding(dp(5),dp(5),dp(5),dp(5))}
+  nav.addView(nav("خانه","home"),LinearLayout.LayoutParams(0,dp(52),1f))
   nav.addView(nav("تجهیزات","devices"),LinearLayout.LayoutParams(0,dp(46),1f))
   nav.addView(nav("ریموت","remote"),LinearLayout.LayoutParams(0,dp(46),1f))
   nav.addView(nav("تنظیمات","settings"),LinearLayout.LayoutParams(0,dp(46),1f))
@@ -81,12 +81,12 @@ class MainActivity : Activity() {
    ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.SEND_SMS),11)
  }
  private fun show(p:String){page=p;updateNav();body.removeAllViews();when(p){"home"->home();"devices"->devicesPage();"remote"->remotePage();"settings"->settings();else->reports()}}
- private fun updateNav(){navButtons.forEach{(key,button)->val active=key==page;button.setTextColor(if(active)gold else muted);button.background=if(active)round(inner,10,gold) else round(panel,10)}}
+ private fun updateNav(){navButtons.forEach{(key,button)->val active=key==page;button.setTextColor(if(active)gold else muted);button.background=if(active)round(Color.rgb(53,42,67),13,gold) else round(Color.TRANSPARENT,13)}}
  private fun featureTile(symbol:String,title:String,detail:String,action:()->Unit):LinearLayout {
-  val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER;setPadding(dp(10),dp(13),dp(10),dp(13));background=round(inner,15,Color.rgb(100,67,125));isClickable=true;isFocusable=true;setOnClickListener{action()}}
-  tile.addView(txt(symbol,gold,27,true).apply{gravity=android.view.Gravity.CENTER})
+  val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER;setPadding(dp(12),dp(17),dp(12),dp(17));background=round(Color.rgb(34,30,45),19,Color.rgb(76,59,95));isClickable=true;isFocusable=true;setOnClickListener{action()};elevation=dp(2).toFloat()}
+  tile.addView(txt(symbol,purple,29,true).apply{gravity=android.view.Gravity.CENTER})
   tile.addView(txt(title,white,15,true).apply{gravity=android.view.Gravity.CENTER})
-  tile.addView(txt(detail,muted,10).apply{gravity=android.view.Gravity.CENTER})
+  tile.addView(txt(detail,muted,10).apply{gravity=android.view.Gravity.CENTER;maxLines=2})
   return tile
  }
  private fun devicesPage(){
@@ -115,12 +115,12 @@ class MainActivity : Activity() {
  private fun home(){
   val hero=card()
   hero.background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(57,29,79),Color.rgb(24,20,34),Color.rgb(44,32,54))).apply{cornerRadius=dp(20).toFloat();setStroke(dp(1),gold)}
-  hero.addView(txt("خانه هوشمندت، همیشه تحت کنترل تو",white,19,true))
-  hero.addView(txt("مدیریت روشنایی و تجهیزات ساختمان از یکجا",muted,12))
+  hero.addView(txt("خانه هوشمندت، همیشه تحت کنترل تو",white,20,true))
+  hero.addView(txt("مدیریت روشنایی و تجهیزات ساختمان از یکجا",Color.rgb(202,190,215),12))
   val heroRow=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
   heroRow.addView(txt("●  آماده مدیریت",gold,12,true),LinearLayout.LayoutParams(0,-2,1f))
   heroRow.addView(btn("مشاهده تجهیزات",purple,true){show("devices")},LinearLayout.LayoutParams(-2,dp(42)))
-  hero.addView(heroRow,lp(top=9));body.addView(hero,lp(bottom=10))
+  hero.addView(heroRow,lp(top=14));body.addView(hero,lp(bottom=14))
   val grid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
   val row1=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
   row1.addView(featureTile("◉","ریموت‌ها","کنترل ریموت‌های هوشمند"){show("remote")},LinearLayout.LayoutParams(0,-2,1f))
@@ -376,7 +376,7 @@ class MainActivity : Activity() {
   log("زمان‌بندی دلخواه ذخیره شد: "+enabled.size+" برنامه")
   status.text=enabled.size.toString()+" برنامه روزانه ذخیره و فعال شد."
  }
- private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=12f;navButtons[p]=this;setOnClickListener{show(p)}}.also{updateNav()}
+ private fun nav(t:String,p:String)=Button(this).apply{text=t;isAllCaps=false;textSize=11f;typeface=Typeface.DEFAULT_BOLD;minHeight=0;minWidth=0;stateListAnimator=null;setPadding(dp(2),dp(7),dp(2),dp(7));navButtons[p]=this;setOnClickListener{show(p)}}.also{updateNav()}
  private fun save(){
   val number=phone.text.toString().trim();val xy=coords.text.toString().split(",")
   val lat=xy.getOrNull(0)?.trim()?.toDoubleOrNull();val lon=xy.getOrNull(1)?.trim()?.toDoubleOrNull()
@@ -614,13 +614,13 @@ class MainActivity : Activity() {
  private fun checks(v:View):List<CheckBox>{val a=mutableListOf<CheckBox>();if(v is CheckBox)a.add(v);if(v is android.view.ViewGroup)for(i in 0 until v.childCount)a.addAll(checks(v.getChildAt(i)));return a}
  private fun nextClock(t:String):Long{val p=t.split(":");val c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,p[0].toInt());c.set(Calendar.MINUTE,p[1].toInt());c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.timeInMillis<=System.currentTimeMillis())c.add(Calendar.DAY_OF_YEAR,1);return c.timeInMillis}
  private fun schedule(id:Int,at:Long,kind:String){val am=getSystemService(ALARM_SERVICE) as AlarmManager;if(android.os.Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()){status.text="مجوز هشدار دقیق را فعال کن.";return};val i=Intent(this,SmsAlarmReceiver::class.java).putExtra("kind",kind);val pi=PendingIntent.getBroadcast(this,id,i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE);am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)}
- private fun section(t:String,s:String)=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(3),dp(8),dp(3),dp(12));addView(txt(t,gold,21,true));addView(txt(s,muted,12))}
- private fun card()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(15),dp(14),dp(15),dp(14));background=round(panel,17,Color.rgb(67,57,84));layoutDirection=View.LAYOUT_DIRECTION_RTL}
+ private fun section(t:String,s:String)=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(4),dp(12),dp(4),dp(13));addView(txt(t,gold,20,true));addView(txt(s,muted,11))}
+ private fun card()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(17),dp(16),dp(17),dp(16));background=round(Color.rgb(30,27,40),20,Color.rgb(67,57,84));layoutDirection=View.LAYOUT_DIRECTION_RTL;elevation=dp(1).toFloat()}
  private fun txt(t:String,c:Int,z:Int,b:Boolean=false)=TextView(this).apply{text=t;textSize=z.toFloat();setTextColor(c);if(b)typeface=Typeface.DEFAULT_BOLD;setPadding(0,dp(3),0,dp(3))}
  private fun note(t:String)=txt(t,muted,13)
  private fun caption(t:String)=txt(t,gold,13,true)
  private fun field(h:String)=EditText(this).apply{hint=h;textSize=14f;setTextColor(white);setHintTextColor(muted);setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,10,Color.rgb(77,66,95));layoutDirection=View.LAYOUT_DIRECTION_RTL;isSingleLine=true}
- private fun btn(t:String,c:Int,primary:Boolean,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;textSize=13f;setTextColor(if(primary)bg else white);background=round(c,10);setOnClickListener{action()}}
+ private fun btn(t:String,c:Int,primary:Boolean,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;textSize=13f;typeface=Typeface.DEFAULT_BOLD;minHeight=0;minWidth=0;stateListAnimator=null; elevation=0f; insetTop=0; insetBottom=0;setPadding(dp(13),dp(9),dp(13),dp(9));setTextColor(if(primary)bg else white);background=round(c,13);setOnClickListener{action()}}
  private fun line()=View(this).apply{setBackgroundColor(Color.rgb(65,58,76));layoutParams=LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(4);bottomMargin=dp(4)}}
  private fun round(c:Int,r:Int,s:Int?=null)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(s!=null)setStroke(dp(1),s)}
  private fun lp(top:Int=0,bottom:Int=0)=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(top);bottomMargin=dp(bottom)}
