@@ -13,11 +13,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Power
@@ -198,7 +200,7 @@ private fun CenterYarHome() {
                     Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
                         .background(if (active) Brush.verticalGradient(listOf(Color(0xFF7920A9), Color(0xFF351047))) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)))
                         .then(if (active) Modifier.border(1.dp, Gold, RoundedCornerShape(15.dp)) else Modifier)
-                        .clickable { selected = label }.padding(vertical = 7.dp),
+                        .clickable { showEquipmentControl = false; selected = label }.padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(glyph, null, tint = if (active) Gold else Muted, modifier = Modifier.size(23.dp))
@@ -324,7 +326,6 @@ private fun ColumnScope.NavigationSectionScreen(title: String, onBack: () -> Uni
                     .clip(RoundedCornerShape(18.dp))
                     .background(Brush.horizontalGradient(listOf(CardTop, CardBottom)))
                     .border(1.dp, Color(0xFF79508C), RoundedCornerShape(18.dp))
-                    .clickable { }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
