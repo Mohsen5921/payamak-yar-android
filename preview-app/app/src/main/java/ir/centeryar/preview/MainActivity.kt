@@ -211,75 +211,96 @@ private fun CenterYarHome() {
     }
 }
 
+private data class RelayUi(val id: Int, val name: String, val on: Boolean = false)
+private data class ScheduleUi(val id: Int, val relay: String, val start: String, val end: String, val days: String, val enabled: Boolean = true)
+
 @Composable
 private fun ColumnScope.EquipmentControlScreen(onBack: () -> Unit) {
-    var selectedMode by remember { mutableStateOf("دستی") }
-
-    Column(
-        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.Home, contentDescription = "بازگشت به خانه", tint = Gold)
-            }
+    var mode by remember { mutableStateOf("دستی") }
+    var relays by remember { mutableStateOf((1..4).map { RelayUi(it, "رله " + it) }) }
+    var autoSelected by remember { mutableStateOf(setOf(1)) }
+    var autoEnabled by remember { mutableStateOf(false) }
+    var condition by remember { mutableStateOf("با طلوع و غروب آفتاب") }
+    var schedules by remember { mutableStateOf(listOf(ScheduleUi(1, "رله ۱", "07:00", "23:00", "همه روزها"))) }
+    var relayName by remember { mutableStateOf("") }
+    var editingId by remember { mutableIntStateOf(-1) }
+    var showRelayDialog by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
+    var scheduleRelay by remember { mutableStateOf("رله ۱") }
+    var scheduleStart by remember { mutableStateOf("07:00") }
+    var scheduleEnd by remember { mutableStateOf("23:00") }
+    var scheduleDays by remember { mutableStateOf(setOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه")) }
+    var scheduleEnabled by remember { mutableStateOf(true) }
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.Home, "بازگشت", tint = Gold) }
             Text("کنترل تجهیزات", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
         }
-        Text(
-            "دستگاه موردنظر را انتخاب کنید و روش کنترل آن را مشخص کنید.",
-            color = Muted, fontSize = 13.sp
-        )
-        Spacer(Modifier.height(20.dp))
-
-        val modes = listOf(
-            Triple("دستی", Icons.Filled.ToggleOn, "کنترل مستقیم روشن و خاموش"),
-            Triple("اتومات", Icons.Filled.SettingsRemote, "اجرای خودکار بر اساس شرط‌ها"),
-            Triple("زمان‌بندی", Icons.Filled.CalendarMonth, "روشن و خاموش در ساعت مشخص")
-        )
-        modes.forEach { (name, glyph, description) ->
-            val active = selectedMode == name
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        if (active) Brush.horizontalGradient(listOf(Color(0xFF51206C), Color(0xFF211329)))
-                        else Brush.horizontalGradient(listOf(CardTop, CardBottom))
-                    )
-                    .border(
-                        if (active) 1.5.dp else 1.dp,
-                        if (active) Gold else Color(0xFF79508C),
-                        RoundedCornerShape(20.dp)
-                    )
-                    .clickable { selectedMode = name }
-                    .padding(horizontal = 16.dp, vertical = 17.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(glyph, contentDescription = name, tint = if (active) Gold else Purple, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(3.dp))
-                    Text(description, color = Muted, fontSize = 11.sp)
+        Text("دستگاه و روش کنترل آن را انتخاب کنید.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(14.dp))
+        listOf("دستی", "اتومات", "زمان‌بندی").forEach { name ->
+            val active = mode == name
+            Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(RoundedCornerShape(18.dp))
+                .background(if (active) Brush.horizontalGradient(listOf(Color(0xFF51206C), Color(0xFF211329))) else Brush.horizontalGradient(listOf(CardTop, CardBottom)))
+                .border(1.dp, if (active) Gold else Color(0xFF79508C), RoundedCornerShape(18.dp))
+                .clickable { mode = name }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, color = White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (active) Text("انتخاب شده", color = Gold, fontSize = 11.sp)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        if (mode == "دستی") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("روشن و خاموش کردن رله‌ها", color = Gold, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { relayName = ""; editingId = -1; showRelayDialog = true }) { Text("+ افزودن رله", color = Gold) }
+            }
+            relays.forEach { relay ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(CardTop).border(1.dp, Color(0xFF79508C), RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(relay.name, color = White, fontWeight = FontWeight.Bold); Text(if (relay.on) "روشن" else "خاموش", color = Muted, fontSize = 11.sp) }
+                    Switch(checked = relay.on, onCheckedChange = { v -> relays = relays.map { if (it.id == relay.id) it.copy(on = v) else it } })
+                    TextButton(onClick = { relayName = relay.name; editingId = relay.id; showRelayDialog = true }) { Text("نام", color = Gold) }
+                    IconButton(onClick = { relays = relays.filterNot { it.id == relay.id } }) { Text("×", color = Color(0xFFFF7777), fontSize = 22.sp) }
                 }
-                if (active) {
-                    Icon(Icons.Filled.Shield, contentDescription = "انتخاب شده", tint = Gold, modifier = Modifier.size(22.dp))
+            }
+        } else if (mode == "اتومات") {
+            Text("تنظیمات اتومات", color = Gold, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("فعال‌سازی اتومات", color = White, modifier = Modifier.weight(1f)); Switch(checked = autoEnabled, onCheckedChange = { autoEnabled = it }) }
+            Text("رله‌های تحت کنترل اتومات", color = Muted, fontSize = 12.sp)
+            relays.forEach { relay -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = relay.id in autoSelected, onCheckedChange = { v -> autoSelected = if (v) autoSelected + relay.id else autoSelected - relay.id }); Text(relay.name, color = White) } }
+            Spacer(Modifier.height(8.dp)); Text("شرط اجرا", color = Gold, fontWeight = FontWeight.Bold)
+            listOf("با طلوع و غروب آفتاب", "بر اساس روشنایی محیط", "بر اساس وضعیت سنسور", "طبق ساعت تعیین‌شده").forEach { c ->
+                Row(Modifier.fillMaxWidth().clickable { condition = c }, verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = condition == c, onClick = { condition = c }); Text(c, color = White, fontSize = 13.sp) }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("برنامه‌های زمان‌بندی", color = Gold, fontWeight = FontWeight.Bold); Spacer(Modifier.weight(1f)); TextButton(onClick = { showScheduleDialog = true }) { Text("+ برنامه جدید", color = Gold) } }
+            schedules.forEach { item ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(CardTop).border(1.dp, Color(0xFF79508C), RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(item.relay, color = White, fontWeight = FontWeight.Bold); Text(item.start + " تا " + item.end, color = Gold); Text(item.days, color = Muted, fontSize = 11.sp) }
+                    Switch(checked = item.enabled, onCheckedChange = { v -> schedules = schedules.map { if (it.id == item.id) it.copy(enabled = v) else it } })
+                    IconButton(onClick = { schedules = schedules.filterNot { it.id == item.id } }) { Text("×", color = Color(0xFFFF7777), fontSize = 22.sp) }
                 }
             }
         }
-
-        Spacer(Modifier.height(8.dp))
-        Text("حالت انتخاب‌شده: $selectedMode", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "این بخش فعلاً نمای آزمایشی رابط کاربری است؛ اجرای واقعی فرمان‌ها پس از اتصال کنترلر دستگاه فعال می‌شود.",
-            color = Muted, fontSize = 11.sp
-        )
+        Text("این نسخه آزمایشی تنظیمات را در حافظه صفحه نگه می‌دارد؛ اجرای واقعی فرمان‌ها نیازمند اتصال کنترلر است.", color = Muted, fontSize = 11.sp)
+        Spacer(Modifier.height(16.dp))
     }
+    if (showRelayDialog) AlertDialog(onDismissRequest = { showRelayDialog = false }, containerColor = CardBottom, title = { Text(if (editingId < 0) "افزودن رله" else "تغییر نام رله", color = Gold) },
+        text = { OutlinedTextField(value = relayName, onValueChange = { relayName = it }, label = { Text("نام رله") }, singleLine = true) },
+        confirmButton = { TextButton(onClick = { if (relayName.isNotBlank()) { if (editingId < 0) relays = relays + RelayUi((relays.maxOfOrNull { it.id } ?: 0) + 1, relayName.trim()) else relays = relays.map { if (it.id == editingId) it.copy(name = relayName.trim()) else it } }; showRelayDialog = false }) { Text("ذخیره", color = Gold) } },
+        dismissButton = { TextButton(onClick = { showRelayDialog = false }) { Text("انصراف", color = Muted) } })
+    if (showScheduleDialog) AlertDialog(onDismissRequest = { showScheduleDialog = false }, containerColor = CardBottom, title = { Text("برنامه جدید", color = Gold) },
+        text = { Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Text("انتخاب رله", color = Gold); relays.forEach { r -> Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(selected = scheduleRelay == r.name, onClick = { scheduleRelay = r.name }); Text(r.name, color = White) } }
+            OutlinedTextField(value = scheduleStart, onValueChange = { scheduleStart = it }, label = { Text("ساعت روشن شدن") }, singleLine = true)
+            OutlinedTextField(value = scheduleEnd, onValueChange = { scheduleEnd = it }, label = { Text("ساعت خاموش شدن") }, singleLine = true)
+            Spacer(Modifier.height(6.dp)); Text("روزهای هفته", color = Gold)
+            listOf("شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه").forEach { d -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = d in scheduleDays, onCheckedChange = { v -> scheduleDays = if (v) scheduleDays + d else scheduleDays - d }); Text(d, color = White) } }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("فعال باشد", color = White, modifier = Modifier.weight(1f)); Switch(checked = scheduleEnabled, onCheckedChange = { scheduleEnabled = it }) }
+        } },
+        confirmButton = { TextButton(onClick = { schedules = schedules + ScheduleUi((schedules.maxOfOrNull { it.id } ?: 0) + 1, scheduleRelay, scheduleStart, scheduleEnd, scheduleDays.joinToString("، "), scheduleEnabled); showScheduleDialog = false }) { Text("ثبت برنامه", color = Gold) } },
+        dismissButton = { TextButton(onClick = { showScheduleDialog = false }) { Text("انصراف", color = Muted) } })
 }
-
 @Composable
 private fun ColumnScope.NavigationSectionScreen(title: String, onBack: () -> Unit) {
     Column(
