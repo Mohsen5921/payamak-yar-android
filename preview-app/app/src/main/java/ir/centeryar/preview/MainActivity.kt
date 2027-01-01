@@ -205,7 +205,7 @@ private fun CenterYarHome() {
 }
 
 @Composable
-private fun EquipmentControlScreen(onBack: () -> Unit) {
+private fun ColumnScope.EquipmentControlScreen(onBack: () -> Unit) {
     var selectedMode by remember { mutableStateOf("دستی") }
 
     Column(
