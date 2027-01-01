@@ -176,14 +176,24 @@ class MainActivity : Activity() {
    relays.addView(relayHeader)
    relays.addView(note("هر خروجی را مستقل کنترل کن."),lp(top=2,bottom=8))
    val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
-   for(n in 1..relayCount){
-    val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(0,dp(5),0,dp(5))}
-    row.addView(txt(relayName(n),white,15,true),LinearLayout.LayoutParams(0,-2,1f))
-    row.addView(btn("روشن",gold,true){sendRelay(n,true)},LinearLayout.LayoutParams(dp(76),dp(42)))
-    row.addView(btn("خاموش",purple,false){sendRelay(n,false)},LinearLayout.LayoutParams(dp(76),dp(42)).apply{marginStart=dp(7)})
-    relays.addView(row)
-    if(n<relayCount)relays.addView(line())
+   val relayGrid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+   for(i in 1..relayCount step 2){
+    val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+    for(n in i..minOf(i+1,relayCount)){
+     val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(11),dp(10),dp(11));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(45,28,55),Color.rgb(17,14,22))).apply{cornerRadius=dp(17).toFloat();setStroke(dp(1),Color.rgb(125,75,151))}}
+     val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+     head.addView(txt("▤",gold,23,true),LinearLayout.LayoutParams(dp(35),-2))
+     head.addView(txt(relayName(n),white,14,true))
+     tile.addView(head)
+     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+     actions.addView(btn("روشن",gold,true){sendRelay(n,true)},LinearLayout.LayoutParams(0,dp(39),1f))
+     actions.addView(btn("خاموش",purple,false){sendRelay(n,false)},LinearLayout.LayoutParams(0,dp(39),1f).apply{marginStart=dp(5)})
+     tile.addView(actions,lp(top=8))
+     row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{if(n==i+1)marginStart=dp(8)})
+    }
+    relayGrid.addView(row,lp(bottom=8))
    }
+   relays.addView(relayGrid)
    body.addView(relays,lp(bottom=12))
   }
 
@@ -287,7 +297,8 @@ class MainActivity : Activity() {
   }
  }
  private fun settings(){
-  body.addView(section("تنظیمات","مدیریت ماژول، موقعیت و دسترسی برنامه"))
+  body.addView(section("تنظیمات ساختمان","اتصال، موقعیت و پیکربندی تجهیزات"))
+  body.addView(note("تنظیمات هر بخش داخل کارت‌های جداگانه قرار گرفته است."),lp(bottom=10))
   val m=card();m.addView(txt("اتصال به ماژول",gold,17,true))
   m.addView(note("شماره سیم‌کارتی که پیامک فرمان‌ها به آن ارسال می‌شود."))
   m.addView(caption("شماره سیم‌کارت ماژول"));phone=field("مثلاً 09xxxxxxxxx");phone.setText(prefs.getString("phone",""));m.addView(phone,lp(top=4))
@@ -296,8 +307,13 @@ class MainActivity : Activity() {
   val cmds=card();cmds.addView(txt("فرمان‌های رله‌ها",gold,17,true));cmds.addView(note("متن پیامک‌ها را دقیقاً مطابق دفترچه ماژول وارد کن."))
   val relayCount=prefs.getInt("relayCount",4).coerceIn(1,20)
   for(n in 1..relayCount){
-   val relay=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,12)}
-   relay.addView(txt("تنظیمات رله $n",gold,15,true))
+   val relay=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(14),dp(13),dp(14),dp(13));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(45,27,56),Color.rgb(16,13,21))).apply{cornerRadius=dp(18).toFloat();setStroke(dp(1),Color.rgb(132,78,157))};elevation=dp(1).toFloat()}
+   val relayHead=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL}
+   relayHead.addView(txt("▤",gold,23,true),LinearLayout.LayoutParams(dp(38),-2))
+   relayHead.addView(txt("رله $n",white,16,true),LinearLayout.LayoutParams(0,-2,1f))
+   relayHead.addView(txt("تنظیمات",purple,11,true))
+   relay.addView(relayHead)
+   relay.addView(line())
    val name=field("مثلاً چراغ سالن");name.tag="relay_name_$n";name.setText(prefs.getString("relay_name_$n","رله $n")?:"رله $n");relay.addView(caption("نام دلخواه رله"));relay.addView(name,lp(top=3))
    val auto=CheckBox(this).apply{text="فعال در حالت اتوماتیک و زمان‌بندی";setTextColor(white);isChecked=prefs.getBoolean("auto_relay_$n",true);tag="auto_relay_$n"}
    relay.addView(auto,lp(top=4))
@@ -312,7 +328,7 @@ class MainActivity : Activity() {
   body.addView(btn("ذخیره تنظیمات",gold,true){save()},lp(top=4,bottom=12))
  }
  private fun reports(){
-  body.addView(section("گزارش‌ها","سوابق فرمان‌ها و ذخیره تنظیمات"))
+  body.addView(section("گزارش فعالیت","سوابق فرمان‌ها و تغییرات برنامه"))
   val c=card();val entries=(prefs.getString("logs","")?:"").split("\n").filter{it.isNotBlank()}
   if(entries.isEmpty())c.addView(note("هنوز گزارشی ثبت نشده است.")) else entries.forEach{c.addView(note(it));c.addView(line())}
   body.addView(c);body.addView(btn("پاک کردن گزارش‌ها",purple,false){prefs.edit().remove("logs").apply();status.text="گزارش‌ها پاک شدند.";reports()},lp(top=10))
