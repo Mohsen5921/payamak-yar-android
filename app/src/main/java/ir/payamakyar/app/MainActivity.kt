@@ -59,7 +59,7 @@ class MainActivity : Activity() {
   window.statusBarColor=bg;window.navigationBarColor=bg
   val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(15),dp(12),dp(15),dp(8));setBackgroundColor(bg);layoutDirection=View.LAYOUT_DIRECTION_RTL}
   val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding(dp(14),dp(10),dp(14),dp(10));background=round(panel,18,Color.rgb(91,65,117))}
-  val logo=ImageView(this).apply{setImageResource(R.drawable.app_icon);scaleType=ImageView.ScaleType.FIT_CENTER}
+  val logo=ImageView(this).apply{setImageResource(R.drawable.avk_logo);scaleType=ImageView.ScaleType.FIT_CENTER}
   head.addView(logo,LinearLayout.LayoutParams(dp(58),dp(58)))
   val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),0,0,0)}
   brand.addView(txt("سنتر یار",gold,24,true));brand.addView(txt("خانه و ساختمان هوشمند",muted,12))
