@@ -73,8 +73,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun CenterYarHome() {
     var selected by remember { mutableStateOf("خانه") }
-    var lightOn by remember { mutableStateOf(true) }
     var notices by remember { mutableIntStateOf(2) }
+    var showLatestDeviceSettings by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(Night)) {
         // Header: notification at the right, logo centered, settings at the left.
@@ -136,28 +136,36 @@ private fun CenterYarHome() {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .background(Brush.horizontalGradient(listOf(Color(0xFF29152F), Color(0xFF171219))))
-                    .border(1.dp, Color(0xFF53305D), RoundedCornerShape(18.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .border(1.dp, Color(0xFF79508C), RoundedCornerShape(18.dp))
+                    .clickable { showLatestDeviceSettings = true }
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Filled.Lightbulb, null, tint = Purple, modifier = Modifier.size(33.dp))
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("روشنایی سالن", color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(if (lightOn) "همین الان" else "خاموش", color = Muted, fontSize = 11.sp)
+                    Text("حالت کنترل: خودکار", color = Gold, fontSize = 11.sp)
                 }
-                Switch(
-                    checked = lightOn,
-                    onCheckedChange = { lightOn = it },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = White,
-                        checkedTrackColor = Color(0xFF39C747),
-                        uncheckedThumbColor = White,
-                        uncheckedTrackColor = Color(0xFF55505A)
-                    )
-                )
+                Text("تنظیمات  ›", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(12.dp))
+        }
+
+        if (showLatestDeviceSettings) {
+            AlertDialog(
+                onDismissRequest = { showLatestDeviceSettings = false },
+                containerColor = CardBottom,
+                titleContentColor = Gold,
+                textContentColor = White,
+                title = { Text("تنظیمات روشنایی سالن", fontWeight = FontWeight.Bold) },
+                text = { Text("وضعیت فعلی: خودکار\\nبرای تغییر حالت کنترل، از بخش تنظیمات روشنایی استفاده کنید.") },
+                confirmButton = {
+                    TextButton(onClick = { showLatestDeviceSettings = false }) {
+                        Text("متوجه شدم", color = Gold)
+                    }
+                }
+            )
         }
 
         Row(
