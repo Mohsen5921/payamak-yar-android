@@ -110,8 +110,13 @@ private fun CenterYarHome() {
             }
         }
 
-        if (showEquipmentControl) {
-            EquipmentControlScreen(onBack = { showEquipmentControl = false })
+        if (showEquipmentControl || selected == "تجهیزات") {
+            EquipmentControlScreen(onBack = {
+                showEquipmentControl = false
+                selected = "خانه"
+            })
+        } else if (selected != "خانه") {
+            NavigationSectionScreen(title = selected, onBack = { selected = "خانه" })
         } else {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -274,6 +279,69 @@ private fun ColumnScope.EquipmentControlScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun ColumnScope.NavigationSectionScreen(title: String, onBack: () -> Unit) {
+    Column(
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onBack) {
+                Icon(Icons.Filled.Home, contentDescription = "خانه", tint = Gold)
+            }
+        }
+        val items = when (title) {
+            "سناریوها" -> listOf(
+                Triple(Icons.Filled.Star, "سناریوی ورود", "اجرای تنظیمات دلخواه هنگام ورود"),
+                Triple(Icons.Filled.Nightlight, "سناریوی شب", "آماده‌سازی تجهیزات برای شب"),
+                Triple(Icons.Filled.Add, "ساخت سناریوی جدید", "تعریف یک سناریوی تازه")
+            )
+            "حساب" -> listOf(
+                Triple(Icons.Filled.Person, "اطلاعات حساب", "مشاهده و ویرایش اطلاعات"),
+                Triple(Icons.Filled.Notifications, "اعلان‌ها", "مدیریت پیام‌ها و اعلان‌ها")
+            )
+            "تنظیمات" -> listOf(
+                Triple(Icons.Filled.Settings, "تنظیمات برنامه", "ظاهر و رفتار برنامه"),
+                Triple(Icons.Filled.Notifications, "اعلان‌ها", "تنظیم اعلان‌های دستگاه")
+            )
+            "کنترل ریموت" -> listOf(
+                Triple(Icons.Filled.SettingsRemote, "ریموت‌های من", "مدیریت ریموت‌های متصل"),
+                Triple(Icons.Filled.Add, "افزودن ریموت", "ثبت ریموت جدید")
+            )
+            "پریزها" -> listOf(
+                Triple(Icons.Filled.Power, "پریزهای هوشمند", "مشاهده و مدیریت پریزها"),
+                Triple(Icons.Filled.Add, "افزودن پریز", "ثبت پریز جدید")
+            )
+            else -> listOf(Triple(Icons.Filled.GridView, title, "مدیریت $title"))
+        }
+        items.forEach { (glyph, name, subtitle) ->
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 11.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Brush.horizontalGradient(listOf(CardTop, CardBottom)))
+                    .border(1.dp, Color(0xFF79508C), RoundedCornerShape(18.dp))
+                    .clickable { }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(glyph, contentDescription = name, tint = Purple, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(name, color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(subtitle, color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("برای بازگشت به صفحه اصلی، آیکون خانه را بزنید.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
 private fun HeroBuilding() {
     Box(
         Modifier.fillMaxWidth().height(238.dp).clip(RoundedCornerShape(24.dp))
@@ -285,6 +353,7 @@ private fun HeroBuilding() {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
+        Box(Modifier.fillMaxSize().background(Color(0x1FFFFFFF)))
     }
 }
 
