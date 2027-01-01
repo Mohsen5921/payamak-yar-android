@@ -426,10 +426,14 @@ class MainActivity : Activity() {
  }
  private inner class SolarTimeline(ctx:android.content.Context,private val rise:Long,private val set:Long):View(ctx){
   private val p=Paint(3)
+  private val refresh=android.os.Handler(Looper.getMainLooper())
+  private val ticker=object:Runnable{override fun run(){invalidate();refresh.postDelayed(this,60_000L)}}
+  override fun onAttachedToWindow(){super.onAttachedToWindow();refresh.removeCallbacks(ticker);refresh.post(ticker)}
+  override fun onDetachedFromWindow(){refresh.removeCallbacks(ticker);super.onDetachedFromWindow()}
   override fun onDraw(canvas:Canvas){super.onDraw(canvas);val left=dp(16).toFloat();val right=width-dp(16).toFloat();val y=dp(25).toFloat()
    p.color=inner;p.strokeWidth=dp(7).toFloat();p.strokeCap=Paint.Cap.ROUND;canvas.drawLine(left,y,right,y,p)
    p.color=gold;canvas.drawLine(left,y,right,y,p);val now=System.currentTimeMillis()
-   val fraction=((now-rise).toFloat()/(set-rise).toFloat()).coerceIn(0f,1f);p.color=purple;canvas.drawCircle(left+(right-left)*fraction,y,dp(8).toFloat(),p)
+   val fraction=if(set>rise)((now-rise).toFloat()/(set-rise).toFloat()).coerceIn(0f,1f) else 0f;p.color=purple;canvas.drawCircle(left+(right-left)*fraction,y,dp(8).toFloat(),p)
    p.color=muted;p.textSize=dp(10).toFloat();canvas.drawText("طلوع",left,dp(53).toFloat(),p);canvas.drawText("غروب",right-p.measureText("غروب"),dp(53).toFloat(),p)
    val current=java.text.SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date());val x=(left+(right-left)*fraction).coerceIn(left,right-p.measureText(current));p.color=white;canvas.drawText(current,x,dp(12).toFloat(),p)
   }
