@@ -620,7 +620,7 @@ class MainActivity : Activity() {
  private fun note(t:String)=txt(t,muted,13)
  private fun caption(t:String)=txt(t,gold,13,true)
  private fun field(h:String)=EditText(this).apply{hint=h;textSize=14f;setTextColor(white);setHintTextColor(muted);setPadding(dp(11),dp(9),dp(11),dp(9));background=round(inner,10,Color.rgb(77,66,95));layoutDirection=View.LAYOUT_DIRECTION_RTL;isSingleLine=true}
- private fun btn(t:String,c:Int,primary:Boolean,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;textSize=13f;typeface=Typeface.DEFAULT_BOLD;minHeight=0;minWidth=0;stateListAnimator=null; elevation=0f; insetTop=0; insetBottom=0;setPadding(dp(13),dp(9),dp(13),dp(9));setTextColor(if(primary)bg else white);background=round(c,13);setOnClickListener{action()}}
+ private fun btn(t:String,c:Int,primary:Boolean,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;textSize=13f;typeface=Typeface.DEFAULT_BOLD;minHeight=0;minWidth=0;stateListAnimator=null; elevation=0f;setPadding(dp(13),dp(9),dp(13),dp(9));setTextColor(if(primary)bg else white);background=round(c,13);setOnClickListener{action()}}
  private fun line()=View(this).apply{setBackgroundColor(Color.rgb(65,58,76));layoutParams=LinearLayout.LayoutParams(-1,dp(1)).apply{topMargin=dp(4);bottomMargin=dp(4)}}
  private fun round(c:Int,r:Int,s:Int?=null)=GradientDrawable().apply{setColor(c);cornerRadius=dp(r).toFloat();if(s!=null)setStroke(dp(1),s)}
  private fun lp(top:Int=0,bottom:Int=0)=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(top);bottomMargin=dp(bottom)}
